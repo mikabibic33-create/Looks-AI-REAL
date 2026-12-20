@@ -404,6 +404,73 @@ struct GlowUpScreen: View {
     }
 }
 
+/// "Photos" pane (PT1): Sunday photo due, the front photos, Compare two dates.
+struct PhotosPane: View {
+    @EnvironmentObject var app: AppState
+    @EnvironmentObject var router: Router
+    private var photos: [(String, String, UIImage?)] {
+        let mine = app.s.photoDates.enumerated().map { (i, k) in ("Week \(i * 3)", prettyDay(k), PhotoStore.load(k)) }
+        if !mine.isEmpty { return mine }
+        return [("Week 0", "Day one", nil), ("Week 3", "Sample", nil), ("Week 6", "Sample", nil)]
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            GlassCard {
+                HStack(spacing: 14) {
+                    IconChip(system: "camera", color: Palette.accentText, size: 50)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Sunday photo is due").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.text)
+                        Text("Same spot, same light.").font(.system(size: 14)).foregroundStyle(Palette.text3)
+                    }
+                    Spacer()
+                    Button { router.go(.ghostOverlay) } label: {
+                        HStack(spacing: 6) { Image(systemName: "camera.fill").font(.system(size: 13)); Text("Take").font(.system(size: 16, weight: .semibold)) }
+                            .foregroundStyle(Palette.limeText).padding(.horizontal, 14).frame(height: 40)
+                            .background(Capsule().fill(Palette.lime))
+                    }
+                    .buttonStyle(PressStyle(scale: 0.95))
+                }
+                .padding(16)
+            }
+            .padding(.top, 18).stagger(1)
+            HStack {
+                Text("Front").font(.system(size: 20, weight: .bold)).foregroundStyle(Palette.text)
+                Spacer()
+                Text("\(photos.count) photos").font(.system(size: 15.5)).foregroundStyle(Palette.text3)
+            }
+            .padding(.top, 24)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(Array(photos.enumerated()), id: \.offset) { i, p in
+                        ZStack(alignment: .bottomLeading) {
+                            Group {
+                                if let img = p.2 { Image(uiImage: img).resizable().scaledToFill() }
+                                else { Image(["pp0", "pp3", "pp6"][min(i, 2)]).resizable().scaledToFill() }
+                            }
+                            .frame(width: 120, height: 160).clipped()
+                            LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .center, endPoint: .bottom)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(p.0).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(.white)
+                                Text(p.1).font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.8))
+                            }
+                            .padding(10)
+                        }
+                        .frame(width: 120, height: 160)
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .strokeBorder(i == photos.count - 1 ? Palette.selBorder : .clear, lineWidth: 2))
+                        .stagger(2 + i)
+                    }
+                }
+            }
+            .padding(.top, 12)
+            GhostButton(title: "Compare two dates") { router.go(.compareDates) }.padding(.top, 18)
+            LockNote(text: "Only you can see these. Nothing is posted.").padding(.top, 14)
+        }
+        .padding(.horizontal, Metrics.side)
+    }
+}
+
 /// "This week" pane: the week's habits, a link to the report.
 struct WeekPane: View {
     @EnvironmentObject var router: Router

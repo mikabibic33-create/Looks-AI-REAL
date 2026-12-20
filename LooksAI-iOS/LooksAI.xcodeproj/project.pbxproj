@@ -8,27 +8,53 @@
 
 /* Begin PBXBuildFile section */
 		935C6A383370F9FBDC9953C4 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 774410542EADB361CD14C531 /* AppState.swift */; };
+		38CA6E4F4AED58075850C353 /* Camera.swift in Sources */ = {isa = PBXBuildFile; fileRef = D58EB8DC40A0A92916B8E5B8 /* Camera.swift */; };
 		0F0D2D27D6F7F5BCB0D3D6C6 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EFAD136305CC1AE2CE0B340 /* Components.swift */; };
+		73786E03B7F7BF80ABFE7767 /* ErrorScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = B285774AF48F05373A387A70 /* ErrorScreens.swift */; };
+		84B719F461120DC58D698970 /* FaceScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6737CA1544507BE698A764F0 /* FaceScreens.swift */; };
 		A1FA3C62E56AE3B21071E697 /* Icons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D9F48C90077B77A78670FF6 /* Icons.swift */; };
+		A177AB7AB243873634E78C63 /* Kit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 806B9208A3E3F2A51C9BD0AA /* Kit.swift */; };
+		7DF8BCA3B6B5ED4F7EC622B6 /* LearnScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED85637978749D5D570867E9 /* LearnScreens.swift */; };
 		537A1B35BEB99FCC53C3F26B /* LooksAIApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56B47B7573B428FE65E84597 /* LooksAIApp.swift */; };
 		A89001F92E308446A214660B /* MainTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9646CC2F5AEA4347AA36CD15 /* MainTabs.swift */; };
+		81FA0E6337DF7C1E8457E4B1 /* MealScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = D67DDBC32CB0DD6A67F805F8 /* MealScreens.swift */; };
 		F30DDA641286F521E9798398 /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10504D1E5837410D2F3C877 /* Onboarding.swift */; };
 		7FAA59DEB58001801917680E /* OnboardingMore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51B36BEBD87EAA43C25F1ACC /* OnboardingMore.swift */; };
 		282FE05682E703F588A9BA64 /* OtherTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15CD9F97227AB894D32172F1 /* OtherTabs.swift */; };
+		1941396A51D2ADFE8979DD5F /* PaywallScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24364D2B1D4FC7E627ACA681 /* PaywallScreens.swift */; };
+		5F314F7EE8B351C5A27874B7 /* PhotoScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = D761B40EC1B9151591075F39 /* PhotoScreens.swift */; };
+		F9EFB8DAD1A4AAF2F32A8208 /* ProfileScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BD6F0B8B66801E247315EC5 /* ProfileScreens.swift */; };
+		426989004B652C1282146951 /* ProgressScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9331D799DD900791609CEB0 /* ProgressScreens.swift */; };
+		4DD8104B309DAC210ABFDBC4 /* Routes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48C90236570AA2B7B6732458 /* Routes.swift */; };
+		7A8C7C2334F4625FEDDC3AD1 /* SignUpScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3D9D9980D56F9C889A82371 /* SignUpScreens.swift */; };
 		A55376DB9A850FBEC27D5DCD /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72E5D15B542CECD5967F2F27 /* Theme.swift */; };
+		3288241B5B82A6386E9118CC /* TodayScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = B47C63C54F1D5C785EE49650 /* TodayScreens.swift */; };
 		A25DE41345F3FE070725F50B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5808DF2EEAD1128BC9B65697 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		774410542EADB361CD14C531 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		D58EB8DC40A0A92916B8E5B8 /* Camera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Camera.swift; sourceTree = "<group>"; };
 		4EFAD136305CC1AE2CE0B340 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		B285774AF48F05373A387A70 /* ErrorScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ErrorScreens.swift; sourceTree = "<group>"; };
+		6737CA1544507BE698A764F0 /* FaceScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceScreens.swift; sourceTree = "<group>"; };
 		1D9F48C90077B77A78670FF6 /* Icons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Icons.swift; sourceTree = "<group>"; };
+		806B9208A3E3F2A51C9BD0AA /* Kit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Kit.swift; sourceTree = "<group>"; };
+		ED85637978749D5D570867E9 /* LearnScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearnScreens.swift; sourceTree = "<group>"; };
 		56B47B7573B428FE65E84597 /* LooksAIApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LooksAIApp.swift; sourceTree = "<group>"; };
 		9646CC2F5AEA4347AA36CD15 /* MainTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabs.swift; sourceTree = "<group>"; };
+		D67DDBC32CB0DD6A67F805F8 /* MealScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealScreens.swift; sourceTree = "<group>"; };
 		A10504D1E5837410D2F3C877 /* Onboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Onboarding.swift; sourceTree = "<group>"; };
 		51B36BEBD87EAA43C25F1ACC /* OnboardingMore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingMore.swift; sourceTree = "<group>"; };
 		15CD9F97227AB894D32172F1 /* OtherTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OtherTabs.swift; sourceTree = "<group>"; };
+		24364D2B1D4FC7E627ACA681 /* PaywallScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallScreens.swift; sourceTree = "<group>"; };
+		D761B40EC1B9151591075F39 /* PhotoScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoScreens.swift; sourceTree = "<group>"; };
+		5BD6F0B8B66801E247315EC5 /* ProfileScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileScreens.swift; sourceTree = "<group>"; };
+		C9331D799DD900791609CEB0 /* ProgressScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressScreens.swift; sourceTree = "<group>"; };
+		48C90236570AA2B7B6732458 /* Routes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Routes.swift; sourceTree = "<group>"; };
+		A3D9D9980D56F9C889A82371 /* SignUpScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignUpScreens.swift; sourceTree = "<group>"; };
 		72E5D15B542CECD5967F2F27 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		B47C63C54F1D5C785EE49650 /* TodayScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayScreens.swift; sourceTree = "<group>"; };
 		0B8FE8C58B23D2288819C897 /* LooksAI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LooksAI.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5808DF2EEAD1128BC9B65697 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -64,14 +90,27 @@
 			isa = PBXGroup;
 			children = (
 				774410542EADB361CD14C531 /* AppState.swift */,
+				D58EB8DC40A0A92916B8E5B8 /* Camera.swift */,
 				4EFAD136305CC1AE2CE0B340 /* Components.swift */,
+				B285774AF48F05373A387A70 /* ErrorScreens.swift */,
+				6737CA1544507BE698A764F0 /* FaceScreens.swift */,
 				1D9F48C90077B77A78670FF6 /* Icons.swift */,
+				806B9208A3E3F2A51C9BD0AA /* Kit.swift */,
+				ED85637978749D5D570867E9 /* LearnScreens.swift */,
 				56B47B7573B428FE65E84597 /* LooksAIApp.swift */,
 				9646CC2F5AEA4347AA36CD15 /* MainTabs.swift */,
+				D67DDBC32CB0DD6A67F805F8 /* MealScreens.swift */,
 				A10504D1E5837410D2F3C877 /* Onboarding.swift */,
 				51B36BEBD87EAA43C25F1ACC /* OnboardingMore.swift */,
 				15CD9F97227AB894D32172F1 /* OtherTabs.swift */,
+				24364D2B1D4FC7E627ACA681 /* PaywallScreens.swift */,
+				D761B40EC1B9151591075F39 /* PhotoScreens.swift */,
+				5BD6F0B8B66801E247315EC5 /* ProfileScreens.swift */,
+				C9331D799DD900791609CEB0 /* ProgressScreens.swift */,
+				48C90236570AA2B7B6732458 /* Routes.swift */,
+				A3D9D9980D56F9C889A82371 /* SignUpScreens.swift */,
 				72E5D15B542CECD5967F2F27 /* Theme.swift */,
+				B47C63C54F1D5C785EE49650 /* TodayScreens.swift */,
 				5808DF2EEAD1128BC9B65697 /* Assets.xcassets */,
 			);
 			path = LooksAI;
@@ -147,14 +186,27 @@
 			buildActionMask = 2147483647;
 			files = (
 				935C6A383370F9FBDC9953C4 /* AppState.swift in Sources */,
+				38CA6E4F4AED58075850C353 /* Camera.swift in Sources */,
 				0F0D2D27D6F7F5BCB0D3D6C6 /* Components.swift in Sources */,
+				73786E03B7F7BF80ABFE7767 /* ErrorScreens.swift in Sources */,
+				84B719F461120DC58D698970 /* FaceScreens.swift in Sources */,
 				A1FA3C62E56AE3B21071E697 /* Icons.swift in Sources */,
+				A177AB7AB243873634E78C63 /* Kit.swift in Sources */,
+				7DF8BCA3B6B5ED4F7EC622B6 /* LearnScreens.swift in Sources */,
 				537A1B35BEB99FCC53C3F26B /* LooksAIApp.swift in Sources */,
 				A89001F92E308446A214660B /* MainTabs.swift in Sources */,
+				81FA0E6337DF7C1E8457E4B1 /* MealScreens.swift in Sources */,
 				F30DDA641286F521E9798398 /* Onboarding.swift in Sources */,
 				7FAA59DEB58001801917680E /* OnboardingMore.swift in Sources */,
 				282FE05682E703F588A9BA64 /* OtherTabs.swift in Sources */,
+				1941396A51D2ADFE8979DD5F /* PaywallScreens.swift in Sources */,
+				5F314F7EE8B351C5A27874B7 /* PhotoScreens.swift in Sources */,
+				F9EFB8DAD1A4AAF2F32A8208 /* ProfileScreens.swift in Sources */,
+				426989004B652C1282146951 /* ProgressScreens.swift in Sources */,
+				4DD8104B309DAC210ABFDBC4 /* Routes.swift in Sources */,
+				7A8C7C2334F4625FEDDC3AD1 /* SignUpScreens.swift in Sources */,
 				A55376DB9A850FBEC27D5DCD /* Theme.swift in Sources */,
+				3288241B5B82A6386E9118CC /* TodayScreens.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -230,8 +282,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Looks AI";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
-				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Looks AI uses the camera for your day-one and Sunday photos, and to snap meals. Photos stay on this phone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -263,8 +314,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Looks AI";
-				INFOPLIST_KEY_UIUserInterfaceStyle = Dark;
-				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Looks AI uses the camera for your day-one and Sunday photos, and to snap meals. Photos stay on this phone.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

@@ -16,7 +16,7 @@ struct TabHeader: View {
                 Text(title)
                     .font(.system(size: 32, weight: .bold))
                     .tracking(-1)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.text)
             }
             Spacer()
             if let right { right.padding(.bottom, 6) }
@@ -66,14 +66,26 @@ enum Meals {
 
 struct MealsView: View {
     @EnvironmentObject var app: AppState
+    @EnvironmentObject var router: Router
     @State private var recipe: Meal?
+    @State private var quickLog = false
 
     var body: some View {
         let eaten = Meals.today.filter { app.mealEaten($0.id) }
         let next = Meals.today.first { !app.mealEaten($0.id) } ?? Meals.today[2]
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 0) {
-                TabHeader(over: shortDate("EEEE · MMM d"), title: "Meals")
+                TabHeader(over: shortDate("EEEE · MMM d"), title: "Meals", right: AnyView(
+                    HStack(spacing: 8) {
+                        CircleButton(system: "camera.fill", size: 40) { router.go(.snapMeal) }
+                        CircleButton(system: "plus", size: 40) { quickLog = true }
+                    }))
+                HStack(spacing: 8) {
+                    logChip("camera.fill", "Snap") { router.go(.snapMeal) }
+                    logChip("keyboard", "Type") { router.go(.typeMeal) }
+                    logChip("bolt.fill", "Quick log") { quickLog = true }
+                }
+                .padding(.top, 14)
                 hero(next).padding(.top, 16)
                 eatenCard(eaten).padding(.top, 12)
                 Text("TODAY'S PLAN")
@@ -89,6 +101,17 @@ struct MealsView: View {
             .padding(.bottom, 110)
         }
         .sheet(item: $recipe) { RecipeSheet(meal: $0) }
+        .sheet(isPresented: $quickLog) { QuickLogSheet() }
+    }
+
+    private func logChip(_ i: String, _ t: String, _ a: @escaping () -> Void) -> some View {
+        Button { Haptic.tap(); a() } label: {
+            HStack(spacing: 6) { Image(systemName: i).font(.system(size: 13)); Text(t).font(.system(size: 15, weight: .semibold)) }
+                .foregroundStyle(Palette.text).frame(maxWidth: .infinity).frame(height: 42)
+                .background(Capsule().fill(Palette.card))
+                .overlay(Capsule().strokeBorder(Palette.outline))
+        }
+        .buttonStyle(PressStyle(scale: 0.96))
     }
 
     private func hero(_ m: Meal) -> some View {
@@ -99,8 +122,8 @@ struct MealsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 LimeTag(text: "Up next · \(m.slot) \(m.time)")
                 Spacer()
-                Text(m.title).font(.system(size: 25, weight: .bold)).tracking(-0.6).foregroundStyle(.white)
-                Text("\(m.mins) min · \(m.kcal) kcal").font(.system(size: 14)).foregroundStyle(Color(hex: 0xC9CFCE)).padding(.top, 2)
+                Text(m.title).font(.system(size: 25, weight: .bold)).tracking(-0.6).foregroundStyle(Color.white)
+                Text("\(m.mins) min · \(m.kcal) kcal").font(.system(size: 14)).foregroundStyle(Palette.link).padding(.top, 2)
                 Button { Haptic.tap(); recipe = m } label: {
                     Text("See recipe").font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.limeText)
                         .padding(.horizontal, 28).frame(height: 44).background(Capsule().fill(Palette.lime))
@@ -117,9 +140,9 @@ struct MealsView: View {
     private func eatenCard(_ eaten: [Meal]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Eaten today").font(.system(size: 16, weight: .semibold)).foregroundStyle(.white)
+                Text("Eaten today").font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text)
                 Spacer()
-                Text("\(eaten.count) of \(Meals.today.count)").font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.lime)
+                Text("\(eaten.count) of \(Meals.today.count)").font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.accentText)
             }
             HStack(spacing: 6) {
                 ForEach(Meals.today) { m in
@@ -144,8 +167,8 @@ struct MealsView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(m.slot.uppercased()) · \(m.time)").font(.system(size: 11.5, weight: .semibold)).tracking(0.5).foregroundStyle(Palette.text3)
-                    Text(m.title).font(.system(size: 16.5, weight: .semibold)).foregroundStyle(.white)
-                    Text(on ? "Eaten · \(m.kcal) kcal" : "\(m.kcal) kcal").font(.system(size: 13)).foregroundStyle(on ? Palette.lime : Palette.text2)
+                    Text(m.title).font(.system(size: 16.5, weight: .semibold)).foregroundStyle(Palette.text)
+                    Text(on ? "Eaten · \(m.kcal) kcal" : "\(m.kcal) kcal").font(.system(size: 13)).foregroundStyle(on ? Palette.accentText : Palette.text2)
                 }
                 Spacer()
                 RadioDot(on: on, size: 24)
@@ -166,19 +189,19 @@ struct RecipeSheet: View {
             VStack(alignment: .leading, spacing: 0) {
                 Image(meal.image).resizable().scaledToFill().frame(height: 240).frame(maxWidth: .infinity).clipped()
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                Text(meal.title).font(.system(size: 28, weight: .bold)).tracking(-0.8).foregroundStyle(.white).padding(.top, 18)
+                Text(meal.title).font(.system(size: 28, weight: .bold)).tracking(-0.8).foregroundStyle(Palette.text).padding(.top, 18)
                 Text("\(meal.mins) min · \(meal.kcal) kcal").font(.lxSub).foregroundStyle(Palette.text2).padding(.top, 4)
-                Text("Ingredients").font(.system(size: 19, weight: .bold)).foregroundStyle(.white).padding(.top, 22)
+                Text("Ingredients").font(.system(size: 19, weight: .bold)).foregroundStyle(Palette.text).padding(.top, 22)
                 ForEach(meal.ingredients, id: \.self) { i in
-                    HStack(spacing: 10) { Circle().fill(Palette.lime).frame(width: 6, height: 6); Text(i).font(.lxBody).foregroundStyle(.white) }
+                    HStack(spacing: 10) { Circle().fill(Palette.lime).frame(width: 6, height: 6); Text(i).font(.lxBody).foregroundStyle(Palette.text) }
                         .padding(.top, 10)
                 }
-                Text("Steps").font(.system(size: 19, weight: .bold)).foregroundStyle(.white).padding(.top, 22)
+                Text("Steps").font(.system(size: 19, weight: .bold)).foregroundStyle(Palette.text).padding(.top, 22)
                 ForEach(Array(meal.steps.enumerated()), id: \.offset) { n, st in
                     HStack(alignment: .top, spacing: 12) {
                         Text("\(n + 1)").font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.limeText)
                             .frame(width: 26, height: 26).background(Circle().fill(Palette.lime))
-                        Text(st).font(.lxBody).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
+                        Text(st).font(.lxBody).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.top, 12)
                 }
@@ -228,6 +251,7 @@ enum Lessons {
 
 struct LearnView: View {
     @EnvironmentObject var app: AppState
+    @EnvironmentObject var router: Router
     @State private var open: Lesson?
 
     var body: some View {
@@ -247,8 +271,8 @@ struct LearnView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             LimeTag(text: "Today's 2-min lesson")
                             Spacer()
-                            Text(hero.title).font(.system(size: 25, weight: .bold)).tracking(-0.6).foregroundStyle(.white)
-                            Text(hero.topic).font(.system(size: 14)).foregroundStyle(Color(hex: 0xC9CFCE))
+                            Text(hero.title).font(.system(size: 25, weight: .bold)).tracking(-0.6).foregroundStyle(Color.white)
+                            Text(hero.topic).font(.system(size: 14)).foregroundStyle(Palette.link)
                         }
                         .padding(16)
                     }
@@ -257,6 +281,22 @@ struct LearnView: View {
                 }
                 .buttonStyle(PressStyle())
                 .padding(.top, 16)
+                Button { router.go(.skinByType) } label: {
+                    HStack(spacing: 14) {
+                        Image("skin_hero").resizable().scaledToFill().frame(width: 64, height: 64)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Skin, routine by type").font(.system(size: 16.5, weight: .semibold)).foregroundStyle(Palette.text)
+                            Text("Morning and night for your skin").font(.system(size: 13)).foregroundStyle(Palette.text2)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text3)
+                    }
+                    .padding(10).padding(.trailing, 8)
+                    .background(CardBackground())
+                }
+                .buttonStyle(PressStyle(scale: 0.985))
+                .padding(.top, 12)
                 Text("UP NEXT")
                     .font(.system(size: 12.5, weight: .semibold)).tracking(0.6).foregroundStyle(Palette.text3)
                     .padding(.top, 22)
@@ -267,7 +307,7 @@ struct LearnView: View {
                                 Image(l.image).resizable().scaledToFill().frame(width: 64, height: 64)
                                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(l.title).font(.system(size: 16.5, weight: .semibold)).foregroundStyle(.white)
+                                    Text(l.title).font(.system(size: 16.5, weight: .semibold)).foregroundStyle(Palette.text)
                                     Text(l.topic).font(.system(size: 13)).foregroundStyle(Palette.text2)
                                 }
                                 Spacer()
@@ -286,200 +326,7 @@ struct LearnView: View {
             .padding(.horizontal, Metrics.side)
             .padding(.bottom, 110)
         }
-        .fullScreenCover(item: $open) { LessonPlayer(lesson: $0) }
+        .onChange(of: open?.id) { _, id in if let id { router.go(.lesson(id)); open = nil } }
     }
 }
 
-struct LessonPlayer: View {
-    let lesson: Lesson
-    @EnvironmentObject var app: AppState
-    @Environment(\.dismiss) private var dismiss
-    @State private var i = 0
-
-    var body: some View {
-        let s = lesson.steps[i]
-        VStack(spacing: 0) {
-            HStack(spacing: 6) {
-                ForEach(0..<lesson.steps.count, id: \.self) { k in
-                    Capsule().fill(k <= i ? Palette.lime : Palette.track).frame(height: 4)
-                }
-                Button { dismiss() } label: {
-                    LXIcon(kind: .xmark, size: 18, color: .white, weight: 2).frame(width: 40, height: 40)
-                }
-                .accessibilityLabel("Close")
-            }
-            Image(s.2).resizable().scaledToFill().frame(height: 360).frame(maxWidth: .infinity).clipped()
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .padding(.top, 10)
-                .id(i)
-                .transition(.opacity)
-            Text("Step \(i + 1) of \(lesson.steps.count)").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.lime).padding(.top, 20)
-            Text(s.0).font(.system(size: 28, weight: .bold)).tracking(-0.8).foregroundStyle(.white).padding(.top, 6)
-            Text(s.1).font(.system(size: 16)).foregroundStyle(Palette.text2).multilineTextAlignment(.center).padding(.top, 8)
-            Spacer()
-            PrimaryButton(title: i == lesson.steps.count - 1 ? "Done · +10 XP" : "Next") {
-                if i == lesson.steps.count - 1 {
-                    Haptic.success(); app.finishLesson(lesson.id); dismiss()
-                } else {
-                    withAnimation(.easeInOut(duration: 0.25)) { i += 1 }
-                }
-            }
-            .padding(.bottom, Metrics.bottomGap)
-        }
-        .padding(.horizontal, Metrics.side)
-        .background(Palette.bg.ignoresSafeArea())
-        .preferredColorScheme(.dark)
-    }
-}
-
-// MARK: - Progress
-
-struct ProgressTab: View {
-    @EnvironmentObject var app: AppState
-    @State private var settings = false
-
-    private var week: [(String, Int, Bool)] {
-        let cal = Calendar.current
-        let today = Date()
-        let start = cal.date(byAdding: .day, value: -(cal.component(.weekday, from: today) - 1), to: today) ?? today
-        let f = DateFormatter(); f.dateFormat = "EEEEE"
-        return (0..<7).map { k in
-            let d = cal.date(byAdding: .day, value: k, to: start) ?? today
-            let n = (app.s.done[AppState.dayKey(d)] ?? []).count
-            return (f.string(from: d), n, cal.isDateInToday(d))
-        }
-    }
-
-    var body: some View {
-        let w = week
-        let kept = w.reduce(0) { $0 + $1.1 }
-        let total = Catalog.quests.count * 7
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                TabHeader(over: "This week", title: "Progress", right: AnyView(
-                    Button { Haptic.tap(); settings = true } label: {
-                        Image(systemName: "gearshape").font(.system(size: 18, weight: .medium)).foregroundStyle(.white)
-                            .frame(width: 40, height: 40).background(Circle().fill(Palette.card))
-                    }
-                    .accessibilityLabel("Settings")
-                ))
-                HStack(spacing: 0) {
-                    ZStack {
-                        ProgressRing(value: Double(kept) / Double(total), lineWidth: 10, track: Color(hex: 0x1C2222))
-                        VStack(spacing: 0) {
-                            Text("\(kept)/\(total)").font(.system(size: 22, weight: .bold)).foregroundStyle(.white)
-                            Text("quests kept").font(.system(size: 11.5)).foregroundStyle(Palette.text3)
-                        }
-                    }
-                    .frame(width: 112, height: 112)
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("This week").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
-                        HStack(alignment: .bottom, spacing: 7) {
-                            ForEach(Array(w.enumerated()), id: \.offset) { _, d in
-                                VStack(spacing: 6) {
-                                    ZStack(alignment: .bottom) {
-                                        RoundedRectangle(cornerRadius: 5).fill(Palette.barTrack)
-                                        RoundedRectangle(cornerRadius: 5).fill(Palette.lime)
-                                            .frame(height: 56 * CGFloat(d.1) / CGFloat(Catalog.quests.count))
-                                    }
-                                    .frame(height: 56)
-                                    Text(d.0).font(.system(size: 11.5, weight: d.2 ? .bold : .regular))
-                                        .foregroundStyle(d.2 ? .white : Palette.text3)
-                                }
-                            }
-                        }
-                    }
-                    .padding(.leading, 18)
-                }
-                .padding(16)
-                .background(CardBackground())
-                .padding(.top, 16)
-                HStack(spacing: 10) {
-                    stat("\(app.liveStreak)", "day streak")
-                    stat("\(app.s.xp)", "XP")
-                    stat("\(app.s.lessonsDone.count)", "lessons")
-                }
-                .padding(.top, 12)
-                Text("Wins this week")
-                    .font(.system(size: 21, weight: .bold)).tracking(-0.4).foregroundStyle(.white)
-                    .padding(.top, 22)
-                VStack(spacing: 0) {
-                    let wins = winLines()
-                    ForEach(Array(wins.enumerated()), id: \.offset) { k, line in
-                        HStack(spacing: 12) {
-                            CheckBadge(size: 21)
-                            Text(line).font(.system(size: 15)).foregroundStyle(.white)
-                            Spacer()
-                        }
-                        .frame(height: 50)
-                        if k < wins.count - 1 { Rectangle().fill(Palette.divider).frame(height: 1) }
-                    }
-                }
-                .padding(.horizontal, 16)
-                .background(CardBackground())
-                .padding(.top, 12)
-            }
-            .padding(.horizontal, Metrics.side)
-            .padding(.bottom, 110)
-        }
-        .sheet(isPresented: $settings) { SettingsSheet() }
-    }
-
-    private func winLines() -> [String] {
-        var out: [String] = []
-        if app.liveStreak > 0 { out.append("\(app.liveStreak) day streak going") }
-        let kept = week.reduce(0) { $0 + $1.1 }
-        if kept > 0 { out.append("\(kept) quests done this week") }
-        if !app.s.lessonsDone.isEmpty { out.append("\(app.s.lessonsDone.count) lessons finished") }
-        if out.isEmpty { out.append("Tick your first quest to start") }
-        return out
-    }
-
-    private func stat(_ n: String, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(n).font(.system(size: 26, weight: .bold)).foregroundStyle(Palette.lime)
-            Text(label).font(.system(size: 13)).foregroundStyle(Palette.text2)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(CardBackground())
-    }
-}
-
-struct SettingsSheet: View {
-    @EnvironmentObject var app: AppState
-    @Environment(\.dismiss) private var dismiss
-    @State private var confirm = false
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section("Morning tip") {
-                    Toggle("Remind me each morning", isOn: Binding(
-                        get: { app.s.tipOn },
-                        set: { app.setTip(on: $0, hour: app.s.tipHour, minute: app.s.tipMinute) }))
-                        .tint(Palette.lime)
-                    HStack { Text("Time"); Spacer(); Text(timeText(app.s.tipHour, app.s.tipMinute)).foregroundStyle(Palette.text2) }
-                }
-                Section("Your plan") {
-                    HStack { Text("Daily goal"); Spacer(); Text("\(app.s.dailyMin) min").foregroundStyle(Palette.text2) }
-                    HStack { Text("Main goal"); Spacer(); Text(app.goalTitle).foregroundStyle(Palette.text2) }
-                }
-                Section {
-                    Button("Start over and delete my data", role: .destructive) { confirm = true }
-                } footer: {
-                    Text("Everything is saved on this phone only.")
-                }
-            }
-            .scrollContentBackground(.hidden)
-            .background(Palette.bg)
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .confirmationDialog("Delete your plan, streak and quests from this phone?", isPresented: $confirm, titleVisibility: .visible) {
-                Button("Delete and start over", role: .destructive) { app.resetAll(); dismiss() }
-            }
-        }
-        .preferredColorScheme(.dark)
-    }
-}

@@ -11,13 +11,18 @@ struct FirstQuestScreen: View {
     @State private var drunk = false
     @State private var bob = false
     @State private var showXP = false
+    @State private var fill: CGFloat = 0
+    @State private var bubbles = false
+    @State private var tilt = false
+    @State private var pillPop = false
+    @State private var floatUp = false
 
     var body: some View {
         ScreenFrame {
             VStack(spacing: 0) {
                 Text("Your first quest · free")
                     .font(.system(size: 14.5, weight: .semibold))
-                    .foregroundStyle(Palette.lime)
+                    .foregroundStyle(Palette.accentText)
                     .padding(.top, 44)
                     .fadeUp()
                 TitleText(text: "Drink a glass of water", size: 29, align: .center)
@@ -30,22 +35,43 @@ struct FirstQuestScreen: View {
                     .foregroundStyle(Palette.text2)
                     .padding(.top, 9)
                     .fadeUp(0.2)
-                Image("glass")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 209, height: 262)
-                    .offset(y: bob ? -4 : 3)
-                    .scaleEffect(drunk ? 0.94 : 1)
-                    .opacity(drunk ? 0.55 : 1)
-                    .padding(.top, 29)
-                    .overlay(alignment: .top) {
-                        if showXP {
-                            XPPill()
-                                .transition(.move(edge: .bottom).combined(with: .opacity))
-                                .offset(y: 40)
+                // Glass motion board: water fills from the bottom (0.5 s → 2.5 s), bubbles rise,
+                // on "I drank it" the glass tips -14° and drains to 78%.
+                ZStack {
+                    Image(Palette.img("glass"))
+                        .resizable()
+                        .scaledToFit()
+                        .opacity(0.35)
+                    Image(Palette.img("glass"))
+                        .resizable()
+                        .scaledToFit()
+                        .mask(alignment: .bottom) {
+                            Rectangle().frame(height: 262 * fill)
                         }
+                    ForEach(0..<5, id: \.self) { k in
+                        Circle()
+                            .fill(Color.white.opacity(0.7))
+                            .frame(width: CGFloat(4 + k % 3 * 2), height: CGFloat(4 + k % 3 * 2))
+                            .offset(x: CGFloat(-40 + k * 20), y: bubbles ? -120 : 60)
+                            .opacity(bubbles ? 0 : (fill > 0.5 ? 0.9 : 0))
+                            .animation(.easeOut(duration: 1.6).delay(Double(k) * 0.25).repeatForever(autoreverses: false), value: bubbles)
                     }
+                }
+                .frame(width: 209, height: 262)
+                .rotationEffect(.degrees(tilt ? -14 : 0), anchor: .bottom)
+                .offset(y: bob ? -4 : 3)
+                .padding(.top, 29)
+                .overlay(alignment: .top) {
+                    if showXP {
+                        Text("+10 XP")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(Palette.teal)
+                            .offset(y: floatUp ? -30 : 40)
+                            .opacity(floatUp ? 0 : 1)
+                    }
+                }
                 XPPill()
+                    .scaleEffect(pillPop ? 1.25 : 1)
                     .padding(.top, 6)
             }
             .frame(maxWidth: .infinity)
@@ -57,15 +83,26 @@ struct FirstQuestScreen: View {
         }
         .onAppear {
             withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { bob = true }
+            withAnimation(.timingCurve(0.2, 0.8, 0.3, 1, duration: 1.95).delay(0.52)) { fill = 1 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { bubbles = true }
         }
     }
 
     private func drink() {
         guard !drunk else { return }
         Haptic.success()
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { drunk = true; showXP = true }
+        drunk = true
+        withAnimation(.easeInOut(duration: 0.45)) { tilt = true }
+        withAnimation(.easeInOut(duration: 0.9).delay(0.25)) { fill = 0.78 }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+            withAnimation(.easeInOut(duration: 0.4)) { tilt = false }
+            showXP = true
+            withAnimation(.timingCurve(0.3, 1.6, 0.5, 1, duration: 0.35)) { pillPop = true }
+            withAnimation(.easeOut(duration: 1.0)) { floatUp = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { withAnimation(.spring(response: 0.3)) { pillPop = false } }
+        }
         app.complete("water")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { next() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.9) { next() }
     }
 }
 
@@ -77,6 +114,8 @@ struct StreakScreen: View {
     @State private var burst = false
     @State private var flicker = false
     @State private var number = false
+    @State private var glow = false
+    @State private var embers = false
 
     private var days: [String] {
         let f = DateFormatter(); f.dateFormat = "EEE"
@@ -86,17 +125,37 @@ struct StreakScreen: View {
     var body: some View {
         ScreenFrame {
             VStack(spacing: 0) {
-                Image("flame")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 353, height: 252)
-                    .scaleEffect(burst ? (flicker ? 1.015 : 1) : 0.3, anchor: .bottom)
-                    .opacity(burst ? 1 : 0)
-                    .padding(.top, -3)
+                // Streak motion board: burst 0 → 1.14 → .98 → 1 (cubic-bezier(.25,1.5,.5,1)),
+                // flicker every 0.9 s (scaleY up to 1.09, slight lean), glow pulse, embers rising 110 pt.
+                ZStack {
+                    Circle()
+                        .fill(RadialGradient(colors: [Palette.lime.opacity(glow ? 0.35 : 0.15), .clear], center: .center, startRadius: 0, endRadius: 140))
+                        .frame(width: 280, height: 280)
+                        .offset(y: 20)
+                    Image(Palette.img("flame"))
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 353, height: 252)
+                        .scaleEffect(x: 1, y: flicker ? 1.09 : 1, anchor: .bottom)
+                        .rotationEffect(.degrees(flicker ? 1 : -1), anchor: .bottom)
+                        .scaleEffect(burst ? 1 : 0.01, anchor: .bottom)
+                    ForEach(0..<7, id: \.self) { k in
+                        Circle()
+                            .fill(k % 2 == 0 ? Palette.lime : Palette.teal)
+                            .frame(width: 5, height: 5)
+                            .offset(x: CGFloat(-60 + k * 20), y: embers ? -150 : -40)
+                            .opacity(embers ? 0 : 0.9)
+                            .animation(.easeOut(duration: 1.8).delay(Double(k) * 0.22).repeatForever(autoreverses: false), value: embers)
+                    }
+                    Confetti(on: burst, count: 22)
+                }
+                .frame(width: 353, height: 252)
+                .opacity(burst ? 1 : 0)
+                .padding(.top, -3)
                 Text("\(max(1, app.liveStreak)) day streak!")
                     .font(.system(size: 39, weight: .bold))
                     .tracking(-1.3)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.text)
                     .scaleEffect(number ? 1 : 0.4)
                     .opacity(number ? 1 : 0)
                     .padding(.top, -6)
@@ -117,9 +176,11 @@ struct StreakScreen: View {
         }
         .onAppear {
             Haptic.success()
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.55)) { burst = true }
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.5).delay(0.35)) { number = true }
-            withAnimation(.easeInOut(duration: 0.45).repeatForever(autoreverses: true).delay(0.6)) { flicker = true }
+            withAnimation(.timingCurve(0.25, 1.5, 0.5, 1, duration: 0.7)) { burst = true }
+            withAnimation(.timingCurve(0.3, 1.6, 0.5, 1, duration: 0.5).delay(0.35)) { number = true }
+            withAnimation(.easeInOut(duration: 0.45).repeatForever(autoreverses: true).delay(0.7)) { flicker = true }
+            withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true).delay(0.7)) { glow = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { embers = true }
         }
     }
 
@@ -129,7 +190,7 @@ struct StreakScreen: View {
                 VStack(spacing: 15) {
                     Text(d)
                         .font(.system(size: 13.5, weight: i == 0 ? .bold : .regular))
-                        .foregroundStyle(i == 0 ? Palette.lime : Palette.text2)
+                        .foregroundStyle(i == 0 ? Palette.accentText : Palette.text2)
                     if i == 0 {
                         CheckBadge(size: 30)
                     } else {
@@ -153,7 +214,7 @@ struct StreakScreen: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("1 streak freeze a week.")
                     .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.text)
                 Text("Miss a day, keep your streak.")
                     .font(.system(size: 14))
                     .foregroundStyle(Palette.text2)
@@ -171,6 +232,7 @@ struct StreakScreen: View {
 struct MorningTipScreen: View {
     @EnvironmentObject var app: AppState
     let next: () -> Void
+    @State private var pillGlow = false
     @State private var sunUp = false
     @State private var picking = false
     @State private var time = Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: Date()) ?? Date()
@@ -183,12 +245,15 @@ struct MorningTipScreen: View {
     var body: some View {
         ScreenFrame {
             VStack(spacing: 0) {
-                Image("sunrise")
+                // Tip motion board: the sun rises 68 pt with cubic-bezier(.2,.8,.3,1).
+                Image(Palette.img("sunrise"))
                     .resizable()
                     .scaledToFit()
                     .frame(width: 150, height: 116)
-                    .offset(y: sunUp ? 0 : 26)
+                    .offset(y: sunUp ? 0 : 68)
                     .opacity(sunUp ? 1 : 0)
+                    .frame(width: 150, height: 116)
+                    .clipped()
                     .padding(.top, 51)
                 TitleText(text: "Want one tip\neach morning?", size: 34, align: .center)
                     .padding(.top, 34)
@@ -201,11 +266,11 @@ struct MorningTipScreen: View {
                     .padding(.top, 12)
                     .fadeUp(0.45)
                 HStack(spacing: 0) {
-                    LXIcon(kind: .clock, size: 19, color: Color(hex: 0x9DA8A7), weight: 1.8)
+                    LXIcon(kind: .clock, size: 19, color: Palette.text2, weight: 1.8)
                         .padding(.leading, 19)
                     Text("Reminder time")
                         .font(.system(size: 15.5, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Palette.text)
                         .padding(.leading, 12)
                     Spacer()
                     Button {
@@ -214,13 +279,17 @@ struct MorningTipScreen: View {
                         HStack(spacing: 9) {
                             Text(timeText(hm.0, hm.1))
                                 .font(.system(size: 17.5, weight: .bold))
-                                .foregroundStyle(Palette.lime)
+                                .foregroundStyle(Palette.accentText)
                                 .monospacedDigit()
                             LXIcon(kind: .chevronsUpDown, size: 15, color: Palette.text2, weight: 2)
                         }
                         .padding(.horizontal, 14)
                         .frame(height: 40)
-                        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Color(hex: 0x1E2423)))
+                        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Palette.card2))
+                        // The time pill gets a lime ring glow once the sun is up.
+                        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            .strokeBorder(Palette.lime.opacity(pillGlow ? 0.9 : 0), lineWidth: 1.5)
+                            .shadow(color: Palette.lime.opacity(pillGlow ? 0.6 : 0), radius: 8))
                     }
                     .buttonStyle(PressStyle())
                     .padding(.trailing, 15)
@@ -243,13 +312,15 @@ struct MorningTipScreen: View {
             }
         }
         .onAppear {
-            withAnimation(.spring(response: 0.9, dampingFraction: 0.8)) { sunUp = true }
+            withAnimation(.timingCurve(0.2, 0.8, 0.3, 1, duration: 1.2).delay(0.2)) { sunUp = true }
+            withAnimation(.easeInOut(duration: 0.6).delay(1.5)) { pillGlow = true }
+            withAnimation(.easeInOut(duration: 0.8).delay(2.4)) { pillGlow = false }
         }
         .sheet(isPresented: $picking) {
             VStack(spacing: 8) {
                 Text("Reminder time")
                     .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.text)
                     .padding(.top, 18)
                 DatePicker("", selection: $time, displayedComponents: .hourAndMinute)
                     .datePickerStyle(.wheel)
@@ -301,7 +372,7 @@ struct SavePlanScreen: View {
                                 .frame(width: 22)
                             Text(r.1)
                                 .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Palette.text)
                                 .padding(.leading, 11)
                             Spacer()
                             Text(r.2)
@@ -333,20 +404,20 @@ struct SavePlanScreen: View {
                         Text("Sign in with Apple")
                             .font(.system(size: 16.5, weight: .semibold))
                     }
-                    .foregroundStyle(.black)
+                    .foregroundStyle(Palette.isLight ? Color.white : Color.black)
                     .frame(maxWidth: .infinity)
                     .frame(height: Metrics.buttonHeight)
-                    .background(Capsule().fill(Color.white))
+                    .background(Capsule().fill(Palette.isLight ? Color.black : Color.white))
                 }
                 .buttonStyle(PressStyle())
                 Button {
                     Haptic.tap(); next()
                 } label: {
                     HStack(spacing: 10) {
-                        LXIcon(kind: .mail, size: 20, color: .white, weight: 1.8)
+                        LXIcon(kind: .mail, size: 20, color: Palette.text, weight: 1.8)
                         Text("Use email instead")
                             .font(.system(size: 16.5, weight: .semibold))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Palette.text)
                     }
                     .frame(maxWidth: .infinity)
                     .frame(height: Metrics.buttonHeight)
@@ -450,7 +521,7 @@ struct PaywallScreen: View {
                 Image("l_mark").resizable().scaledToFit().frame(width: 17, height: 16)
                 Text("Looks AI Plus")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Palette.lime)
+                    .foregroundStyle(Palette.accentText)
             }
             TitleText(text: "Become the after", size: 33, align: .center)
                 .padding(.top, 9)
@@ -459,7 +530,7 @@ struct PaywallScreen: View {
                 plan(id: "monthly", title: "Monthly", sub: nil, price: "$9.99", badge: nil, height: 56.5)
             }
             .padding(.top, 18)
-            PrimaryButton(title: "Start my glow-up", action: start)
+            ShineButton(title: "Start my glow-up", action: start)
                 .padding(.top, 17)
             Text("Cancel in 2 taps. No hidden fees.")
                 .font(.lxSmall)
@@ -473,7 +544,7 @@ struct PaywallScreen: View {
                 Text("Privacy")
             }
             .font(.system(size: 13.5))
-            .foregroundStyle(Color(hex: 0xBDC3C3))
+            .foregroundStyle(Palette.text2)
             .buttonStyle(.plain)
             .padding(.top, 14)
             .padding(.bottom, 8)
@@ -491,7 +562,7 @@ struct PaywallScreen: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Palette.text)
                     if let sub {
                         Text(sub)
                             .font(.system(size: 12.5))
@@ -512,7 +583,7 @@ struct PaywallScreen: View {
                 Spacer()
                 Text(price)
                     .font(.system(size: 17.5, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.text)
                     .padding(.trailing, 17)
             }
             .frame(height: height)
@@ -551,8 +622,11 @@ struct FaceSlider: View {
                     .offset(y: height - 110)
                 HStack {
                     tag("Day 1", color: .white, border: Color(hex: 0x5A6160))
+                        .scaleEffect(split > 0.8 ? 1.12 : 1)
                     Spacer()
-                    tag("Week 8", color: Palette.lime, border: Color(hex: 0x3B4A1E))
+                    tag("Week 8", color: Color(hex: 0xCEF668), border: Color(hex: 0x3B4A1E))
+                        .scaleEffect(split < 0.2 ? 1.12 : 1)
+                        .shadow(color: Color(hex: 0xCEF668).opacity(split < 0.2 ? 0.7 : 0), radius: 10)
                 }
                 .padding(.horizontal, Metrics.side)
                 .offset(y: height - 71)
@@ -569,9 +643,11 @@ struct FaceSlider: View {
         .onAppear {
             guard !demoDone else { return }
             demoDone = true
-            withAnimation(.easeInOut(duration: 1.0).delay(0.5)) { split = 0.2 }
-            withAnimation(.easeInOut(duration: 1.3).delay(1.6)) { split = 0.8 }
-            withAnimation(.easeInOut(duration: 0.9).delay(3.0)) { split = 0.5 }
+            // Paywall motion board: 50% → 8% → 92% → 50%, cubic-bezier(.45,0,.25,1), over 6 s.
+            let c = Animation.timingCurve(0.45, 0, 0.25, 1, duration: 1.3)
+            withAnimation(c.delay(0.6)) { split = 0.08 }
+            withAnimation(c.delay(2.2)) { split = 0.92 }
+            withAnimation(c.delay(3.8)) { split = 0.5 }
         }
     }
 

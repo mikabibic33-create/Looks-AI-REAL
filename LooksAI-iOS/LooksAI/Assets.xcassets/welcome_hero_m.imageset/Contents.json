@@ -1,0 +1,13 @@
+{
+  "images": [
+    {
+      "filename": "welcome_hero_m.jpg",
+      "idiom": "universal",
+      "scale": "2x"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

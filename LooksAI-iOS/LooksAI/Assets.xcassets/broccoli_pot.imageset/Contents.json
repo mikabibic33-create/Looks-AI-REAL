@@ -1,0 +1,13 @@
+{
+  "images": [
+    {
+      "filename": "broccoli_pot.jpg",
+      "idiom": "universal",
+      "scale": "2x"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

@@ -50,7 +50,7 @@ struct TextLinkButton: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color(hex: 0xC9CFCE))
+                .foregroundStyle(Palette.link)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(PressStyle())
@@ -68,7 +68,7 @@ struct StepHeader: View {
             Button {
                 Haptic.tap(); onBack?()
             } label: {
-                LXIcon(kind: .arrowLeft, size: 22, color: .white, weight: 2)
+                LXIcon(kind: .arrowLeft, size: 22, color: Palette.text, weight: 2)
                     .frame(width: 44, height: 44, alignment: .leading)
             }
             .buttonStyle(PressStyle(scale: 0.9))
@@ -159,7 +159,7 @@ struct CardBackground: View {
             .fill(selected ? Palette.cardSelected : Palette.card)
             .overlay(
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(Palette.lime, lineWidth: selected ? 2 : 0)
+                    .strokeBorder(Palette.selBorder, lineWidth: selected ? 2 : 0)
             )
     }
 }

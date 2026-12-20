@@ -72,11 +72,45 @@ struct Saved: Codable {
     var done: [String: [String]] = [:]   // day key -> quest ids
     var meals: [String: [String]] = [:]  // day key -> meal ids eaten
     var lessonsDone: [String] = []
+    // Look (Settings): "dark", "matcha", "white" or "system" (Match my phone).
+    var look = "dark"
+    // About you and your body (design page sign-up)
+    var name = "Alex"
+    var birthYear = 2001
+    var women = false
+    var metric = true
+    var heightCm = 180
+    var weightKg = 75
+    var active = "Active"
+    var workOn: [String] = ["sleep", "skin", "food"]
+    var areas: [String] = ["jaw", "skin", "hair"]
+    var muscles: [String] = ["chest", "shoulders", "back", "neck"]
+    var trainAt = "Gym"
+    var weekChangesALot = false
+    // Photos, Glo, alarms and notifications
+    var dayOnePhotos = false
+    var photoDates: [String] = []
+    var gloStyle = "Balanced"
+    var alarmOn = true
+    var alarmHour = 6
+    var alarmMinute = 30
+    var alarmDays: [Int] = [1, 2, 3, 4, 5]
+    var notify: [String: Bool] = ["morning": true, "quests": true, "meals": true, "evening": true, "sunday": true, "streak": true]
+    var trialStarted: String? = nil
+    var checkIns: [String] = []
+    var loggedMeals: [String: [LoggedMeal]] = [:]
+}
+
+struct LoggedMeal: Codable, Hashable, Identifiable {
+    var id = UUID().uuidString
+    var title: String
+    var kcal: Int
+    var protein: Int
 }
 
 final class AppState: ObservableObject {
     @Published var s: Saved { didSet { save() } }
-    private static let key = "looksai.saved.v1"
+    private static let key = "looksai.saved.v2"
 
     init() {
         if let data = UserDefaults.standard.data(forKey: Self.key),
@@ -166,7 +200,23 @@ final class AppState: ObservableObject {
         }
     }
 
-    func resetAll() { s = Saved(); UNUserNotificationCenter.current().removeAllPendingNotificationRequests() }
+    /// Untick today's quests and meals only.
+    func untickToday() {
+        let k = Self.dayKey()
+        s.xp = max(0, s.xp - 10 * ((s.done[k] ?? []).count + (s.meals[k] ?? []).count))
+        s.done[k] = []; s.meals[k] = []
+    }
+    var firstName: String { s.name.isEmpty ? (s.women ? "Maya" : "Alex") : s.name }
+    var level: Int { s.xp / 50 + 1 }
+    var levelXP: Int { s.xp % 50 }
+    func logMeal(_ m: LoggedMeal) {
+        let k = Self.dayKey()
+        s.loggedMeals[k, default: []].append(m)
+        s.xp += 10; markActive()
+    }
+    var loggedToday: [LoggedMeal] { s.loggedMeals[Self.dayKey()] ?? [] }
+
+    func resetAll() { let look = s.look; s = Saved(); s.look = look; UNUserNotificationCenter.current().removeAllPendingNotificationRequests() }
 }
 
 func timeText(_ h: Int, _ m: Int) -> String {

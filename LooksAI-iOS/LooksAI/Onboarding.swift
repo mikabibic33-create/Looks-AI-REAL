@@ -4,12 +4,12 @@ import SwiftUI
 // 01 Splash, 02 What brings you (1/5), 03 Tap what looks like you (2/5), 04 Daily goal (3/5),
 // 05 Building your plan (4/5), 06 First quest, 07 Day 1 streak, 07b Morning tip, 08 Save your plan, 09 Paywall.
 enum OnbStep: Int, CaseIterable {
-    case goals, looks, daily, building, firstQuest, streak, tip, save, paywall
+    case welcome, goals, looks, daily, building, firstQuest, streak, tip, save, paywall
 }
 
 struct OnboardingFlow: View {
     @EnvironmentObject var app: AppState
-    @State private var step: OnbStep = .goals
+    @State private var step: OnbStep = .welcome
     @State private var forward = true
 
     var body: some View {
@@ -26,6 +26,7 @@ struct OnboardingFlow: View {
 
     @ViewBuilder private var screen: some View {
         switch step {
+        case .welcome: WelcomeScreen(onStart: { go(.goals) })
         case .goals: GoalsScreen(next: { go(.looks) })
         case .looks: LooksScreen(back: { go(.goals, back: true) }, next: { go(.daily) })
         case .daily: DailyGoalScreen(back: { go(.looks, back: true) }, next: { go(.building) })
@@ -34,13 +35,28 @@ struct OnboardingFlow: View {
         case .streak: StreakScreen(next: { go(.tip) })
         case .tip: MorningTipScreen(next: { go(.save) })
         case .save: SavePlanScreen(next: { go(.paywall) })
-        case .paywall: PaywallScreen(close: finish, start: finish)
+        case .paywall: PaywallScreen(close: finish, start: startTrial)
         }
     }
 
     private func go(_ s: OnbStep, back: Bool = false) {
         forward = !back
         withAnimation(.easeInOut(duration: 0.32)) { step = s }
+    }
+
+    /// "Start my glow-up": buys through the App Store, or starts a local trial until the products exist.
+    private func startTrial() {
+        Task { @MainActor in
+            let store = Store()
+            await store.load()
+            let id = app.s.planPick == "monthly" ? "app.looksai.plus.monthly" : "app.looksai.plus.yearly"
+            switch await store.buy(id) {
+            case .bought, .local:
+                app.s.plan = "trial"; app.s.trialStarted = AppState.dayKey()
+                Haptic.success(); finish()
+            case .failed, .cancelled: break
+            }
+        }
     }
 
     private func finish() {
@@ -61,20 +77,23 @@ struct SplashScreen: View {
                     .resizable()
                     .frame(width: 114, height: 114)
                     .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                    .scaleEffect(pop ? 1 : 0.5)
+                    // Splash motion board: .55 → 1.08 → 1 with a -8° turn, cubic-bezier(.2,.9,.3,1.2).
+                    .scaleEffect(pop ? 1 : 0.55)
+                    .rotationEffect(.degrees(pop ? 0 : -8))
                     .opacity(pop ? 1 : 0)
                 Text("Looks AI")
                     .font(.system(size: 38, weight: .bold))
                     .tracking(-1)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.text)
                     .opacity(name ? 1 : 0)
-                    .offset(y: name ? 0 : 16)
+                    .offset(y: name ? 0 : 14)
             }
             .offset(y: -24)
         }
         .onAppear {
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { pop = true }
-            withAnimation(.easeOut(duration: 0.42).delay(0.35)) { name = true }
+            withAnimation(.timingCurve(0.2, 0.9, 0.3, 1.2, duration: 0.65)) { pop = true }
+            // Wordmark rises 14 pt between 16% and 32% of the 3.6 s board.
+            withAnimation(.timingCurve(0.2, 0.8, 0.3, 1, duration: 0.58).delay(0.58)) { name = true }
         }
     }
 }
@@ -120,13 +139,16 @@ struct GoalTile: View {
     let on: Bool
     let tap: () -> Void
     @State private var bump = false
+    @State private var ripple = false
 
     var body: some View {
         Button {
             Haptic.tap()
             bump = true
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { bump = false }
-            tap()
+            ripple = false
+            withAnimation(.easeOut(duration: 0.6)) { ripple = true }
+            withAnimation(.timingCurve(0.3, 1.6, 0.5, 1, duration: 0.4)) { tap() }
         } label: {
             ZStack {
                 Image(goal.image)
@@ -139,17 +161,26 @@ struct GoalTile: View {
                     HStack(alignment: .top) {
                         ZStack {
                             Circle().fill(Color(hex: 0x101514, opacity: 0.72))
-                            LXIcon(kind: goal.icon, size: 15.5, color: .white, weight: 1.9)
+                            LXIcon(kind: goal.icon, size: 15.5, color: Color.white, weight: 1.9)
                         }
                         .frame(width: 30, height: 30)
                         Spacer()
-                        if on { CheckBadge(size: 23).transition(.scale.combined(with: .opacity)) }
+                        if on {
+                            ZStack {
+                                // Ripple spreads .3 → 1.3 and fades from .6.
+                                Circle().fill(Palette.lime).frame(width: 30, height: 30)
+                                    .scaleEffect(ripple ? 1.3 : 0.3).opacity(ripple ? 0 : 0.6)
+                                CheckBadge(size: 23)
+                            }
+                            .frame(width: 23, height: 23)
+                            .transition(.scale(scale: 0.2).combined(with: .opacity))
+                        }
                     }
                     Spacer()
                     Text(goal.title)
                         .font(.system(size: 14.5, weight: .semibold))
                         .tracking(-0.2)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                         .shadow(color: .black.opacity(0.35), radius: 4, y: 1)
@@ -163,10 +194,11 @@ struct GoalTile: View {
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(Palette.lime, lineWidth: on ? 2 : 0)
+                    .strokeBorder(Palette.selBorder, lineWidth: on ? 2 : 0)
             )
-            .scaleEffect(bump ? 0.96 : 1)
-            .animation(.spring(response: 0.28, dampingFraction: 0.55), value: bump)
+            // Goals motion board: tile 1 → .98 → 1.01 → 1.
+            .scaleEffect(bump ? 0.98 : 1)
+            .animation(.spring(response: 0.3, dampingFraction: 0.45), value: bump)
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: on)
         }
         .buttonStyle(PressStyle())
@@ -210,7 +242,7 @@ struct LooksScreen: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Palette.text)
             HStack(spacing: 8) {
                 ForEach(items) { it in
                     PickTile(item: it, on: value == it.id) { pick(it.id) }
@@ -234,14 +266,14 @@ struct PickTile: View {
             tap()
         } label: {
             VStack(spacing: 0) {
-                Image(item.image)
+                Image(Palette.img(item.image))
                     .resizable()
                     .scaledToFit()
                     .frame(height: 60)
                     .padding(.top, 4)
                 Text(item.title)
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(on ? Palette.lime : .white)
+                    .foregroundStyle(on ? (Palette.isLight ? Palette.text : Palette.lime) : Palette.text)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .padding(.top, 2)
@@ -252,7 +284,7 @@ struct PickTile: View {
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Palette.card))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(Palette.lime, lineWidth: on ? 2 : 0)
+                    .strokeBorder(Palette.selBorder, lineWidth: on ? 2 : 0)
             )
             .overlay(alignment: .topTrailing) {
                 if on {
@@ -320,7 +352,7 @@ struct DailyGoalCard: View {
                 HStack(alignment: .bottom, spacing: 3) {
                     ForEach(1...4, id: \.self) { b in
                         RoundedRectangle(cornerRadius: 2)
-                            .fill(b <= goal.bars ? (on ? Palette.lime : Color(hex: 0xD9DDDC)) : Color(hex: 0x343A39))
+                            .fill(b <= goal.bars ? (on ? Palette.lime : Palette.text2) : Palette.barTrack)
                             .frame(width: 4.5, height: CGFloat(6 + b * 4))
                     }
                 }
@@ -330,7 +362,7 @@ struct DailyGoalCard: View {
                     Text(goal.title)
                         .font(.system(size: 18.5, weight: .bold))
                         .tracking(-0.3)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Palette.text)
                     Text(goal.sub)
                         .font(.system(size: 13.5))
                         .foregroundStyle(Palette.text2)
@@ -392,10 +424,11 @@ struct BuildingScreen: View {
                             .font(.system(size: 48, weight: .bold))
                             .tracking(-1.5)
                             .monospacedDigit()
+                            .contentTransition(.numericText(value: pct))
                         Text("%")
                             .font(.system(size: 27, weight: .bold))
                     }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.text)
                 }
                 .frame(width: 181, height: 181)
                 .padding(.top, 36)
@@ -406,7 +439,7 @@ struct BuildingScreen: View {
                         HStack(spacing: 13) {
                             ZStack {
                                 if done {
-                                    Circle().fill(Color(hex: 0x162F29))
+                                    Circle().fill(Palette.tealDim)
                                     LXIcon(kind: .check, size: 12, color: Palette.teal, weight: 3)
                                 } else if active {
                                     Spinner(size: 20)
@@ -417,7 +450,7 @@ struct BuildingScreen: View {
                             .frame(width: 20, height: 20)
                             Text(r.0)
                                 .font(.system(size: 15.5))
-                                .foregroundStyle(done ? Color.white : Palette.text2)
+                                .foregroundStyle(done ? Palette.text : Palette.text2)
                         }
                         .frame(height: 45.5)
                         .opacity(done || active ? 1 : 0.5)
@@ -440,11 +473,12 @@ struct BuildingScreen: View {
     private func run() {
         pct = 0
         let start = Date()
-        let total: TimeInterval = 5.2
+        // Building motion board: the ring fills over about 3.5 s, slowing at the end.
+        let total: TimeInterval = 3.5
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { t in
             let p = min(1, Date().timeIntervalSince(start) / total)
-            let eased = 1 - pow(1 - p, 1.6)
+            let eased = 1 - pow(1 - p, 2.4)
             Task { @MainActor in
                 pct = (eased * 100).rounded(.down)
                 if p >= 1 {

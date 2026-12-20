@@ -40,7 +40,7 @@ jobs:
             for S in $SCREENS; do
               xcrun simctl terminate "$DEV" app.looksai.mobile 2>/dev/null || true
               xcrun simctl launch "$DEV" app.looksai.mobile -shot "$S" -look "$LOOK" >/dev/null
-              sleep 3.2
+              sleep 2.8
               xcrun simctl io "$DEV" screenshot --type=jpeg "shots/$LOOK-$S.jpg" >/dev/null 2>&1
             done
           done
@@ -51,6 +51,14 @@ jobs:
             xcrun simctl io "$DEV" screenshot --type=jpeg "shots/women-$S.jpg" >/dev/null 2>&1
           done
           ls shots | wc -l
+      - name: Print small copies of the screenshots into the log
+        run: |
+          for f in shots/*.jpg; do
+            sips -Z 800 -s format jpeg -s formatOptions 50 "$f" --out small.jpg >/dev/null
+            echo "SHOT_BEGIN $(basename "$f")"
+            base64 -i small.jpg | fold -w 3000
+            echo "SHOT_END"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots

@@ -1,0 +1,13 @@
+{
+  "images": [
+    {
+      "filename": "learn_serum.jpg",
+      "idiom": "universal",
+      "scale": "2x"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

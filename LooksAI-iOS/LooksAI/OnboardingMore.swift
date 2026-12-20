@@ -597,6 +597,7 @@ struct PaywallScreen: View {
 /// Day 1 and Week 8 photos with a line you can drag. It starts in the middle, like the Figma.
 struct FaceSlider: View {
     var height: CGFloat
+    @ObservedObject private var agent = FaceAgent.shared
     @State private var split: CGFloat = 0.5
     @State private var demoDone = false
 
@@ -604,10 +605,10 @@ struct FaceSlider: View {
         GeometryReader { geo in
             let w = geo.size.width
             ZStack(alignment: .topLeading) {
-                Image("face_day1")
+                (agent.preview != nil && agent.before != nil ? Image(uiImage: agent.before!) : Image("face_day1"))
                     .resizable().scaledToFill()
                     .frame(width: w, height: height).clipped()
-                Image("face_week8")
+                (agent.preview != nil ? Image(uiImage: agent.preview!) : Image("face_week8"))
                     .resizable().scaledToFill()
                     .frame(width: w, height: height).clipped()
                     .mask(alignment: .leading) {

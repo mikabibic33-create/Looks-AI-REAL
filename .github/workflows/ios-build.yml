@@ -2,7 +2,7 @@ name: iOS build check
 
 on:
   push:
-    branches: [claude/project-thread-l3woja]
+    branches: [claude/project-thread-l3woja, claude/project-thread-7286kv]
     paths: ["LooksAI-iOS/**", ".github/workflows/ios-build.yml"]
   workflow_dispatch:
 

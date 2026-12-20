@@ -100,7 +100,9 @@ struct ProfileScreen: View {
 struct SettingsScreen: View {
     @EnvironmentObject var app: AppState
     @EnvironmentObject var router: Router
+    @ObservedObject private var agent = FaceAgent.shared
     @State private var confirm = false
+    @State private var confirmFace = false
     @State private var toast: String? = nil
     private let looks: [(String, String, String, Color, Color)] = [
         ("dark", "Aurora Lime", "Dark", Color(hex: 0x0B0F0E), Color(hex: 0xCEF668)),
@@ -159,11 +161,34 @@ struct SettingsScreen: View {
                     }
                 }
                 .padding(.horizontal, Metrics.side).padding(.top, 10).stagger(1)
+                SectionLabel(text: "Glow-up preview").padding(.horizontal, Metrics.side + 4).padding(.top, 24)
+                GlassCard {
+                    VStack(spacing: 0) {
+                        if FaceAgent.isAdult(app) {
+                            ToggleRow(title: "Send my photo for the preview", sub: "A square crop, used once, not kept by Looks AI",
+                                      on: Binding(get: { agent.settings.consent == true }, set: { agent.settings.consent = $0 }))
+                            RowDivider()
+                            ToggleRow(title: "Light tan", sub: "A subtle sun-kissed warmth", on: $agent.settings.tan)
+                            RowDivider()
+                            if app.s.women {
+                                ToggleRow(title: "Natural makeup", on: $agent.settings.makeup)
+                                RowDivider()
+                                ToggleRow(title: "Hair colour refresh", sub: "A richer version of your own colour", on: $agent.settings.hairColour)
+                            } else {
+                                ToggleRow(title: "Clean shave", sub: "Off shapes your beard instead", on: $agent.settings.cleanShave)
+                            }
+                            RowDivider()
+                        }
+                        ListRow(system: "trash.fill", tint: Palette.danger, title: "Delete face map and preview", titleColor: Palette.danger, chevron: false) { confirmFace = true }
+                    }
+                }
+                .padding(.horizontal, Metrics.side).padding(.top, 10)
                 SectionLabel(text: "How Looks AI works").padding(.horizontal, Metrics.side + 4).padding(.top, 24)
                 GlassCard {
                     VStack(alignment: .leading, spacing: 18) {
                         info("heart.fill", "No face scores or grades, ever.", "Small daily habits for sleep, food, skin, posture and confidence.")
                         info("iphone", "Your progress is saved on this phone only.", "No account, no cloud copy.")
+                        info("viewfinder", "The face map runs on your phone.", "Only the glow-up preview sends a photo crop, after you say yes. Looks AI doesn't keep it.")
                     }
                     .padding(18)
                 }
@@ -174,7 +199,10 @@ struct SettingsScreen: View {
         }
         .toast($toast)
         .confirmationDialog("Delete your plan, streak, photos and quests from this phone?", isPresented: $confirm, titleVisibility: .visible) {
-            Button("Delete and start over", role: .destructive) { PhotoStore.deleteAll(); router.home(); app.resetAll() }
+            Button("Delete and start over", role: .destructive) { PhotoStore.deleteAll(); FaceAgent.shared.deleteAll(); router.home(); app.resetAll() }
+        }
+        .confirmationDialog("Delete your face map and glow-up preview from this phone?", isPresented: $confirmFace, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { agent.deleteAll(); toast = "Face map and preview deleted" }
         }
     }
     private func info(_ i: String, _ t: String, _ s: String) -> some View {

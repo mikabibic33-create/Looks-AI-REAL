@@ -78,38 +78,39 @@ struct BeforeAfter: View {
     }
 }
 
-// MARK: - Face scan (GU2)
+// MARK: - Face scan (GU2): Apple Vision maps the face on the phone, then the glow-up preview is offered
 
 struct FaceScanScreen: View {
     @EnvironmentObject var app: AppState
     @EnvironmentObject var router: Router
+    @ObservedObject private var agent = FaceAgent.shared
     @StateObject private var tick = Ticker()
     @State private var sweep = false
-    private var faceImage: Image {
-        if let k = app.s.photoDates.last, let img = PhotoStore.load(k) { return Image(uiImage: img) }
-        return Image(app.s.women ? "woman_before" : "man_before")
+    @State private var scanned = false
+    @State private var animated = false
+    @State private var askConsent = false
+    @State private var noFace = false
+    private var photoKey: String { app.s.photoDates.last ?? "sample" }
+    private var photo: UIImage {
+        if let k = app.s.photoDates.last, let img = PhotoStore.load(k) { return img }
+        return UIImage(named: "face_front_full") ?? UIImage(named: app.s.women ? "woman_before" : "man_before") ?? UIImage()
     }
-    private let parts = ["Brows and eyes", "Skin and redness", "Hair and hairline", "Jaw and puffiness"]
-    private let pins: [(String, CGFloat, CGFloat)] = [("Brows", 0.3, 0.29), ("Under eyes", 0.28, 0.35), ("Skin", 0.76, 0.40), ("Jaw line", 0.73, 0.54)]
+    private var parts: [String] {
+        ["Brows and eyes", "Skin and redness", "Light and angle", "Balance and proportions"]
+    }
 
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .top) {
-                FullBleed(image: faceImage)
-                // Mesh of points over the face
-                FaceMesh(progress: tick.value / 100)
-                    .frame(width: 230, height: 330)
-                    .position(x: g.size.width / 2, y: g.size.height * 0.36)
-                ForEach(Array(pins.enumerated()), id: \.offset) { i, p in
-                    HStack(spacing: 6) {
-                        Text(p.0).font(.system(size: 13.5, weight: .medium)).foregroundStyle(.white)
-                            .padding(.horizontal, 10).frame(height: 28).background(Capsule().fill(Color.black.opacity(0.55)))
-                        Circle().fill(Color(hex: 0xE6F7A8)).frame(width: 9, height: 9)
-                    }
-                    .position(x: g.size.width * p.1, y: g.size.height * p.2)
-                    .opacity(tick.value > Double(i + 1) * 18 ? 1 : 0)
-                    .scaleEffect(tick.value > Double(i + 1) * 18 ? 1 : 0.6)
-                    .animation(.spring(response: 0.4, dampingFraction: 0.6), value: tick.value > Double(i + 1) * 18)
+                if let map = agent.map, map.faceCount == 1, let img = agent.mappedImage, scanned {
+                    MeshPhoto(image: img, map: map, progress: tick.value / 100)
+                        .ignoresSafeArea()
+                } else {
+                    FullBleed(image: Image(uiImage: photo))
+                    FaceMesh(progress: tick.value / 100)
+                        .frame(width: 230, height: 330)
+                        .position(x: g.size.width / 2, y: g.size.height * 0.36)
+                        .opacity(0.5)
                 }
                 // Scan line
                 Rectangle().fill(LinearGradient(colors: [.clear, Color(hex: 0xCEF668), .clear], startPoint: .leading, endPoint: .trailing))
@@ -129,7 +130,7 @@ struct FaceScanScreen: View {
                     Spacer()
                     VStack(alignment: .leading, spacing: 0) {
                         HStack {
-                            Text("Mapping 468 points").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)
+                            Text("Mapping \(agent.map?.allPoints.count ?? 76) points").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)
                             Spacer()
                             Text("\(Int(tick.value))%").font(.system(size: 18, weight: .bold)).foregroundStyle(Color(hex: 0xCEF668))
                                 .monospacedDigit().contentTransition(.numericText(value: tick.value))
@@ -168,7 +169,7 @@ struct FaceScanScreen: View {
                     .padding(.horizontal, Metrics.side)
                     HStack(spacing: 6) {
                         Image(systemName: "lock.fill").font(.system(size: 11))
-                        Text("Runs on your phone. Nothing is uploaded.").font(.system(size: 13.5))
+                        Text("The face map runs on your phone. Nothing is uploaded.").font(.system(size: 13.5))
                     }
                     .foregroundStyle(.white.opacity(0.8)).padding(.top, 14).padding(.bottom, 10)
                 }
@@ -176,12 +177,39 @@ struct FaceScanScreen: View {
         }
         .background(Color.black)
         .toolbar(.hidden, for: .navigationBar)
+        .alert("Make your glow-up preview?", isPresented: $askConsent) {
+            Button("Make my preview") { agent.settings.consent = true; router.replace(.analysing) }
+            Button("Not now", role: .cancel) { agent.settings.consent = false; router.replace(.analysing) }
+        } message: {
+            Text("To make it, a square crop of this photo is sent to the Looks AI server and the AI services it uses (Anthropic checks the photo, OpenAI makes the picture). It is used only for your preview and Looks AI doesn't keep it; the preview is saved on this phone. You can turn this off or delete it in Settings.")
+        }
+        .alert("We couldn't map one clear face", isPresented: $noFace) {
+            Button("Retake photo") { router.replace(.frontPhoto) }
+            Button("Continue without it", role: .cancel) { router.replace(.analysing) }
+        } message: {
+            Text(agent.phase == .failed("Only one person should be in the photo.") ? "Only one person should be in the photo." : "Face the camera in good light, with nothing covering your face.")
+        }
         .onAppear {
             sweep = true
+            Task {
+                await agent.scan(photo: photo, key: photoKey)
+                scanned = true
+                if animated { finish() }
+            }
             tick.run(seconds: 6) {
                 Haptic.success()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { router.replace(.analysing) }
+                animated = true
+                if scanned { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { finish() } }
             }
+        }
+    }
+
+    private func finish() {
+        guard agent.hasMap else { noFace = true; return }
+        if agent.canOfferPreview(app) && agent.settings.consent == nil && !Shot.active {
+            askConsent = true
+        } else {
+            router.replace(.analysing)
         }
     }
 }
@@ -220,6 +248,7 @@ struct GlowUpScreen: View {
     @EnvironmentObject var app: AppState
     @EnvironmentObject var router: Router
     @State var tab = "Glow-up"
+    @State private var askConsent = false
 
     private var areas: [(String, String, String, String)] {
         app.s.women
@@ -266,30 +295,61 @@ struct GlowUpScreen: View {
                 .animation(.easeOut(duration: 0.3), value: tab)
             }
         }
+        .task {
+            // Screenshot runs: map the sample face so the face map shows.
+            guard Shot.active, !agent.hasMap, let sample = UIImage(named: "face_front_full") else { return }
+            await agent.scan(photo: sample, key: "sample")
+        }
+    }
+
+    @ObservedObject private var agent = FaceAgent.shared
+
+    /// Rows for "What to work on": from the face map and photo check when there is one, else the samples.
+    private var rows: [(String, String, String, String)] {
+        let mine = agent.workOn
+        guard !mine.isEmpty else { return areas }
+        return mine.map { r in
+            let week = r.quest.flatMap { q in Catalog.quests.first { $0.id == q } }.map { _ in "In Today" } ?? "Tip"
+            return (r.icon, r.title, r.seen, week)
+        }
     }
 
     private var glow: some View {
         VStack(alignment: .leading, spacing: 0) {
-            BeforeAfter(left: Image(app.s.women ? "woman_before" : "man_before"),
-                        right: Image(app.s.women ? "woman_best" : "man_best"),
-                        caption: ("Same face. Only the changes that build it.", "6 changes · about 90 days · no surgery"))
-                .onTapGesture(count: 2) { router.go(.bestVersion) }
-                .padding(.top, 18)
-                .stagger(1)
+            Group {
+                if let before = agent.before, let after = agent.preview {
+                    BeforeAfter(left: Image(uiImage: before), right: Image(uiImage: after),
+                                leftTag: "Now", rightTag: "Week 8",
+                                caption: ("Same face. Only the changes that build it.", "\(agent.changes.count) changes · about 8 weeks · no surgery"))
+                        .onTapGesture(count: 2) { router.go(.bestVersion) }
+                } else if agent.hasMap, let img = agent.mappedImage, let map = agent.map {
+                    MeshPhoto(image: img, map: map, focus: map.faceRect.insetBy(dx: -map.faceRect.width * 0.25, dy: -map.faceRect.height * 0.3))
+                        .frame(height: 380)
+                        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                        .overlay(alignment: .bottomLeading) { previewStatus.padding(16) }
+                } else {
+                    BeforeAfter(left: Image(app.s.women ? "woman_before" : "man_before"),
+                                right: Image(app.s.women ? "woman_best" : "man_best"),
+                                caption: ("Same face. Only the changes that build it.", "6 changes · about 90 days · no surgery"))
+                        .onTapGesture(count: 2) { router.go(.bestVersion) }
+                }
+            }
+            .padding(.top, 18)
+            .stagger(1)
             HStack {
                 Text("What to work on").font(.system(size: 21, weight: .bold)).foregroundStyle(Palette.text)
                 Spacer()
-                Text("\(areas.count) areas").font(.system(size: 15.5)).foregroundStyle(Palette.text3)
+                Text("\(rows.count) areas").font(.system(size: 15.5)).foregroundStyle(Palette.text3)
             }
             .padding(.top, 26)
             GlassCard {
                 VStack(spacing: 0) {
-                    ForEach(Array(areas.enumerated()), id: \.offset) { i, a in
+                    ForEach(Array(rows.enumerated()), id: \.offset) { i, a in
                         HStack(spacing: 14) {
                             IconChip(system: a.0, color: Palette.accentText, size: 42)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(a.1).font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.text)
-                                Text(a.2).font(.system(size: 14)).foregroundStyle(Palette.text3)
+                                Text(a.2).font(.system(size: 14)).foregroundStyle(Palette.text3).lineLimit(2)
                             }
                             Spacer()
                             Text(a.3).font(.system(size: 13.5, weight: .medium)).foregroundStyle(Palette.text)
@@ -297,84 +357,50 @@ struct GlowUpScreen: View {
                                 .background(Capsule().fill(Palette.isLight ? Palette.card2 : Color.white.opacity(0.07)))
                                 .overlay(Capsule().strokeBorder(Palette.isLight ? Palette.outline : Color.white.opacity(0.14)))
                         }
-                        .padding(.horizontal, 18).frame(height: 70)
-                        if i < areas.count - 1 { RowDivider() }
+                        .padding(.horizontal, 18).frame(minHeight: 70)
+                        if i < rows.count - 1 { RowDivider() }
                     }
                 }
             }
             .padding(.top, 14)
-            PrimaryButton(title: "See your best version") { router.go(.bestVersion) }.padding(.top, 18)
+            FaceMapSection()
+            if agent.preview != nil || !agent.hasMap {
+                PrimaryButton(title: "See your best version") { router.go(.bestVersion) }.padding(.top, 18)
+            } else if agent.canOfferPreview(app) {
+                PrimaryButton(title: agent.phase == .uploading ? "Making your preview…" : "Make my glow-up preview") {
+                    if agent.settings.consent != true { askConsent = true } else { agent.startPreview(app) }
+                }
+                .padding(.top, 18)
+                .disabled(agent.phase == .uploading)
+            }
             GhostButton(title: "Scan again") { router.go(.faceScan) }.padding(.top, 10)
         }
         .padding(.horizontal, Metrics.side)
         .padding(.bottom, 20)
-    }
-}
-
-/// "Photos" pane (PT1): Sunday photo due, the front photos, Compare two dates.
-struct PhotosPane: View {
-    @EnvironmentObject var app: AppState
-    @EnvironmentObject var router: Router
-    private var photos: [(String, String, UIImage?)] {
-        let mine = app.s.photoDates.enumerated().map { (i, k) in ("Week \(i * 3)", prettyDay(k), PhotoStore.load(k)) }
-        if !mine.isEmpty { return mine }
-        return [("Week 0", "Day one", nil), ("Week 3", "Sample", nil), ("Week 6", "Sample", nil)]
-    }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            GlassCard {
-                HStack(spacing: 14) {
-                    IconChip(system: "camera", color: Palette.accentText, size: 50)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Sunday photo is due").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.text)
-                        Text("Same spot, same light.").font(.system(size: 14)).foregroundStyle(Palette.text3)
-                    }
-                    Spacer()
-                    Button { router.go(.ghostOverlay) } label: {
-                        HStack(spacing: 6) { Image(systemName: "camera.fill").font(.system(size: 13)); Text("Take").font(.system(size: 16, weight: .semibold)) }
-                            .foregroundStyle(Palette.limeText).padding(.horizontal, 14).frame(height: 40)
-                            .background(Capsule().fill(Palette.lime))
-                    }
-                    .buttonStyle(PressStyle(scale: 0.95))
-                }
-                .padding(16)
-            }
-            .padding(.top, 18).stagger(1)
-            HStack {
-                Text("Front").font(.system(size: 20, weight: .bold)).foregroundStyle(Palette.text)
-                Spacer()
-                Text("\(photos.count) photos").font(.system(size: 15.5)).foregroundStyle(Palette.text3)
-            }
-            .padding(.top, 24)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(Array(photos.enumerated()), id: \.offset) { i, p in
-                        ZStack(alignment: .bottomLeading) {
-                            Group {
-                                if let img = p.2 { Image(uiImage: img).resizable().scaledToFill() }
-                                else { Image(["pp0", "pp3", "pp6"][min(i, 2)]).resizable().scaledToFill() }
-                            }
-                            .frame(width: 120, height: 160).clipped()
-                            LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .center, endPoint: .bottom)
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(p.0).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(.white)
-                                Text(p.1).font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.8))
-                            }
-                            .padding(10)
-                        }
-                        .frame(width: 120, height: 160)
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .strokeBorder(i == photos.count - 1 ? Palette.selBorder : .clear, lineWidth: 2))
-                        .stagger(2 + i)
-                    }
-                }
-            }
-            .padding(.top, 12)
-            GhostButton(title: "Compare two dates") { router.go(.compareDates) }.padding(.top, 18)
-            LockNote(text: "Only you can see these. Nothing is posted.").padding(.top, 14)
+        .alert("Make your glow-up preview?", isPresented: $askConsent) {
+            Button("Make my preview") { agent.settings.consent = true; agent.startPreview(app) }
+            Button("Not now", role: .cancel) {}
+        } message: {
+            Text("A square crop of your photo is sent to the Looks AI server and the AI services it uses (Anthropic checks the photo, OpenAI makes the picture). It is used only for your preview and Looks AI doesn't keep it; the preview is saved on this phone.")
         }
-        .padding(.horizontal, Metrics.side)
+    }
+
+    @ViewBuilder private var previewStatus: some View {
+        let text: String? = {
+            switch agent.phase {
+            case .uploading: return "Making your glow-up preview…"
+            case .failed(let m), .skipped(let m): return m
+            default: return nil
+            }
+        }()
+        if let text {
+            HStack(spacing: 8) {
+                if agent.phase == .uploading { ProgressView().tint(.white) }
+                Text(text).font(.system(size: 14, weight: .medium)).foregroundStyle(.white).lineLimit(3)
+            }
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.black.opacity(0.6)))
+        }
     }
 }
 
@@ -395,9 +421,17 @@ struct WeekPane: View {
 struct BestVersionScreen: View {
     @EnvironmentObject var app: AppState
     @EnvironmentObject var router: Router
+    @ObservedObject private var agent = FaceAgent.shared
     @State private var zoom = false
+    private var bestImage: Image {
+        if let p = agent.preview { return Image(uiImage: p) }
+        return Image(app.s.women ? "woman_best" : "man_best")
+    }
     private var chips: [(String, String)] {
-        app.s.women
+        if agent.preview != nil, !agent.changes.isEmpty {
+            return agent.changes.map { (FaceAgent.changeIcon($0.id), $0.label) }
+        }
+        return app.s.women
         ? [("scissors", "Soft layers"), ("eye", "Fuller brows"), ("drop", "Clear skin"), ("face.smiling", "Less puffy"), ("sparkles", "Healthy shine")]
         : [("scissors", "Textured crop + fade"), ("eye", "Fuller brows"), ("drop", "Clear skin"), ("face.smiling", "Less puffy"), ("mustache", "Short stubble")]
     }
@@ -406,7 +440,7 @@ struct BestVersionScreen: View {
             ZStack(alignment: .bottom) {
                 Color(hex: 0x05090A).ignoresSafeArea()
                 VStack {
-                    Image(app.s.women ? "woman_best" : "man_best").resizable().scaledToFill()
+                    bestImage.resizable().scaledToFill()
                         .frame(width: g.size.width, height: g.size.height * 0.62 + g.safeAreaInsets.top)
                         .scaleEffect(zoom ? 1 : 1.06)
                         .clipped()
@@ -430,7 +464,7 @@ struct BestVersionScreen: View {
                         .stagger(0)
                     Text("\(app.firstName), this is still you.").font(.system(size: 31, weight: .bold)).tracking(-0.8).foregroundStyle(.white)
                         .padding(.top, 12).stagger(1)
-                    Text("Same face and bones. Just the habits from your plan, done for about 90 days.")
+                    Text(agent.preview != nil ? "Same face and bones. Your plan's habits, about 8 weeks in." : "Same face and bones. Just the habits from your plan, done for about 90 days.")
                         .font(.system(size: 16.5)).foregroundStyle(Color(hex: 0xABB4B3)).lineSpacing(3).padding(.top, 10).stagger(2)
                     FlowChips(items: chips).padding(.top, 14).stagger(3)
                     HStack(spacing: 7) {
@@ -512,23 +546,37 @@ struct WrapLayout: Layout {
 struct CompareFrontScreen: View {
     @EnvironmentObject var app: AppState
     @EnvironmentObject var router: Router
+    @ObservedObject private var agent = FaceAgent.shared
+    private var mine: Bool { agent.preview != nil && agent.before != nil }
     private var changes: [(String, String, String, String)] {
-        app.s.women
+        if mine, !agent.changes.isEmpty {
+            return agent.changes.map { c in (FaceAgent.changeIcon(c.id), c.label, Self.how[c.id] ?? "Part of your plan", c.id.hasPrefix("hair") ? "+40 XP" : "+10 XP") }
+        }
+        return app.s.women
         ? [("scissors", "Soft layers, face-framing", "Hair · one salon visit", "+40 XP"), ("eye", "Brow serum at night", "Brows · 1 min a day", "+10 XP"),
            ("drop", "Retinol 3 nights a week", "Skin · 1 min", "+10 XP"), ("face.smiling", "Less salt after 6 PM", "Puffiness · every day", "+10 XP")]
         : [("scissors", "Textured crop + low fade", "Hair · one barber visit", "+40 XP"), ("eye", "Brush up, trim the strays", "Brows · 2 min, once a week", "+10 XP"),
            ("drop", "Retinol 3 nights a week", "Skin · 1 min", "+10 XP"), ("face.smiling", "Less salt after 6 PM", "Puffiness · every day", "+10 XP"),
            ("mustache", "Keep stubble at 3 mm", "Beard · twice a week", "+10 XP")]
     }
+    static let how: [String: String] = [
+        "hair": "Hair · one barber or salon visit", "hair-colour": "Hair · one salon visit", "beard-shape": "Beard · trim twice a week",
+        "beard-clean": "Shave · every other day", "brows-fuller": "Brows · 2 min, once a week", "brows-tidy": "Brows · 2 min, once a week",
+        "skin": "Skin · 2 min, twice a day", "skin-redness": "Skin · gentle cleanser, SPF", "skin-shine": "Skin · light gel moisturiser",
+        "skin-blemishes": "Skin · same routine every day", "skin-dry": "Skin · moisturise twice a day", "under-eyes": "Sleep · phone down by 10:30",
+        "fitter-lean": "Food and training · every day", "fitter-neck": "Training · neck and upper back, 3 times a week",
+        "posture": "Posture · Stand tall and Neck reset", "colour": "Sleep, water and daylight", "tan": "Daylight with SPF, or a gradual tan",
+        "makeup": "Makeup · 5 min", "no-makeup": "Nothing to do", "hair-same-colour": "Nothing to do"]
+
     var body: some View {
         AuroraScreen {
             VStack(alignment: .leading, spacing: 0) {
                 NavHeader(title: "Compare", rightSystem: "square.and.arrow.up", onRight: {})
-                BeforeAfter(left: Image(app.s.women ? "woman_before" : "man_before"),
-                            right: Image(app.s.women ? "woman_best" : "man_best"),
-                            leftTag: "Now · \(shortDate("MMM d"))", rightTag: "Potential", rightIcon: nil,
+                BeforeAfter(left: mine ? Image(uiImage: agent.before!) : Image(app.s.women ? "woman_before" : "man_before"),
+                            right: mine ? Image(uiImage: agent.preview!) : Image(app.s.women ? "woman_best" : "man_best"),
+                            leftTag: "Now · \(shortDate("MMM d"))", rightTag: mine ? "Week 8" : "Potential", rightIcon: nil,
                             handle: "drop.fill", height: 476,
-                            pins: [("Hair", 0.72, 0.16), ("Brows", 0.4, 0.34), ("Puffiness", 0.26, 0.46), ("Skin", 0.84, 0.53)])
+                            pins: mine ? [] : [("Hair", 0.72, 0.16), ("Brows", 0.4, 0.34), ("Puffiness", 0.26, 0.46), ("Skin", 0.84, 0.53)])
                     .padding(.horizontal, Metrics.side).padding(.top, 10)
                     .overlay(alignment: .bottom) {
                         HStack(spacing: 6) { Image(systemName: "hand.draw"); Text("Drag to compare") }
@@ -577,6 +625,15 @@ struct CompareDatesScreen: View {
     }
     private var a: String { app.s.photoDates.first.map(prettyDay) ?? "Day one" }
     private var b: String { app.s.photoDates.count > 1 ? prettyDay(app.s.photoDates.last ?? "") : "Week 3" }
+    static let how: [String: String] = [
+        "hair": "Hair · one barber or salon visit", "hair-colour": "Hair · one salon visit", "beard-shape": "Beard · trim twice a week",
+        "beard-clean": "Shave · every other day", "brows-fuller": "Brows · 2 min, once a week", "brows-tidy": "Brows · 2 min, once a week",
+        "skin": "Skin · 2 min, twice a day", "skin-redness": "Skin · gentle cleanser, SPF", "skin-shine": "Skin · light gel moisturiser",
+        "skin-blemishes": "Skin · same routine every day", "skin-dry": "Skin · moisturise twice a day", "under-eyes": "Sleep · phone down by 10:30",
+        "fitter-lean": "Food and training · every day", "fitter-neck": "Training · neck and upper back, 3 times a week",
+        "posture": "Posture · Stand tall and Neck reset", "colour": "Sleep, water and daylight", "tan": "Daylight with SPF, or a gradual tan",
+        "makeup": "Makeup · 5 min", "no-makeup": "Nothing to do", "hair-same-colour": "Nothing to do"]
+
     var body: some View {
         AuroraScreen {
             VStack(alignment: .leading, spacing: 0) {

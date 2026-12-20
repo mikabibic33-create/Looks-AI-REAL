@@ -367,7 +367,7 @@ struct DayOnePhotoScreen: View {
                 }
                 .padding(.horizontal, Metrics.side).padding(.top, 22)
                 .stagger(2)
-                LockNote(text: "Photos stay on your phone. Only you can see them.").padding(.top, 14)
+                LockNote(text: "Photos stay on your phone. The glow-up preview asks first.").padding(.top, 14)
             }
         } footer: {
             PrimaryButton(title: "Save and build my plan") {
@@ -535,11 +535,35 @@ struct BuildingPlanScreen: View {
 // MARK: - Analysing (AppAnalysing)
 
 struct AnalysingScreen: View {
+    @EnvironmentObject var app: AppState
     @EnvironmentObject var router: Router
+    @ObservedObject private var agent = FaceAgent.shared
     @StateObject private var tick = Ticker()
-    private let rows: [(String, String)] = [("Checking light and angle", "Your photo looks clear"),
-                                            ("Reading skin, hair and posture", "From your front photo"),
-                                            ("Picking your first 3 wins", "Sleep, skin and food first")]
+    @State private var waitedFor = 0.0
+    @State private var left = false
+
+    private var lightRow: String {
+        guard let map = agent.map, map.faceCount == 1 else { return "Your photo looks clear" }
+        let light = map.balance.first { $0.label == "Light" }?.value ?? "Even"
+        if light == "Too dark" { return "A bit dark, but we can read it" }
+        if light == "From one side" { return "Light from one side, noted" }
+        return abs(map.roll) > 7 ? "Head tilted a little, noted" : "Your photo looks clear"
+    }
+    private var mapRow: String {
+        guard let map = agent.map, map.faceCount == 1 else { return "From your front photo" }
+        return "\(map.allPoints.count) points, on your phone"
+    }
+    private var previewRow: (String, String) {
+        switch agent.phase {
+        case .uploading: return ("Making your glow-up preview", "Same face, 8 weeks of habits")
+        case .done: return ("Your glow-up preview is ready", "Saved on this phone")
+        case .failed(let m), .skipped(let m): return ("Glow-up preview", m)
+        default: return ("Picking your first 3 wins", "Sleep, skin and food first")
+        }
+    }
+    private var rows: [(String, String)] { [("Checking light and angle", lightRow), ("Mapping your face", mapRow), previewRow] }
+    private var waiting: Bool { agent.phase == .uploading }
+
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
@@ -552,11 +576,13 @@ struct AnalysingScreen: View {
             }
             .padding(.top, 70)
             Text("Building your plan").font(.system(size: 29, weight: .bold)).tracking(-0.6).foregroundStyle(Palette.text).padding(.top, 42)
-            Text("This takes about 20 seconds.").font(.system(size: 16)).foregroundStyle(Palette.text2).padding(.top, 6)
+            Text(waiting ? "The preview takes up to a minute." : "This takes about 20 seconds.").font(.system(size: 16)).foregroundStyle(Palette.text2).padding(.top, 6)
             GlassCard {
                 VStack(spacing: 0) {
                     ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
-                        let st = tick.value >= Double(i + 1) * 33 ? 2 : (tick.value >= Double(i) * 33 ? 1 : 0)
+                        let reached = tick.value >= Double(i) * 33
+                        let finished = tick.value >= Double(i + 1) * 33 && !(i == 2 && waiting)
+                        let st = finished ? 2 : (reached ? 1 : 0)
                         HStack(spacing: 16) {
                             ZStack {
                                 if st == 2 { CheckBadge(size: 27) }
@@ -566,11 +592,11 @@ struct AnalysingScreen: View {
                             .frame(width: 28, height: 28)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(r.0).font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.text)
-                                Text(r.1).font(.system(size: 14)).foregroundStyle(Palette.text3)
+                                Text(r.1).font(.system(size: 14)).foregroundStyle(Palette.text3).lineLimit(2)
                             }
                             Spacer()
                         }
-                        .padding(.horizontal, 18).frame(height: 67)
+                        .padding(.horizontal, 18).frame(minHeight: 67)
                         .opacity(st == 0 ? 0.5 : 1)
                         if i < rows.count - 1 { RowDivider() }
                     }
@@ -578,17 +604,31 @@ struct AnalysingScreen: View {
             }
             .padding(.horizontal, Metrics.side).padding(.top, 40)
             Spacer()
-            LockNote(text: "Your photos stay on your phone.").padding(.bottom, 20)
+            LockNote(text: agent.phase == .uploading || agent.phase == .done
+                     ? "Your photo isn't kept by Looks AI. The preview stays on your phone."
+                     : "Your photos stay on your phone.").padding(.bottom, 20)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(AuroraBackground())
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
-            tick.run(seconds: 5) {
-                Haptic.success()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { router.replace(.planReady) }
-            }
+            if agent.settings.consent == true && agent.preview == nil && !Shot.active { agent.startPreview(app) }
+            tick.run(seconds: 5) { leaveWhenReady() }
         }
+    }
+
+    /// Waits for the preview up to 75 seconds; after that it keeps going in the background
+    /// and lands on Your glow-up when it is done.
+    private func leaveWhenReady() {
+        guard !left else { return }
+        if waiting && waitedFor < 75 {
+            waitedFor += 0.5
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { leaveWhenReady() }
+            return
+        }
+        left = true
+        Haptic.success()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { router.replace(.planReady) }
     }
 }
 

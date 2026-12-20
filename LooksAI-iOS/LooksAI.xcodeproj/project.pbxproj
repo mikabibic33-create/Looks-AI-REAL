@@ -31,6 +31,9 @@
 		A55376DB9A850FBEC27D5DCD /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72E5D15B542CECD5967F2F27 /* Theme.swift */; };
 		3288241B5B82A6386E9118CC /* TodayScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = B47C63C54F1D5C785EE49650 /* TodayScreens.swift */; };
 		A25DE41345F3FE070725F50B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5808DF2EEAD1128BC9B65697 /* Assets.xcassets */; };
+		8FD4C9E1F6C4990A5038F9BB /* FaceMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA31D39232C1E40E236F0E5 /* FaceMap.swift */; };
+		094752C25F8C56E47FB5446E /* FaceAgent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C963FFCFE7817BBEF2E946AC /* FaceAgent.swift */; };
+		51436D2D8999C89346486DAA /* FaceMapViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9334C5AB643FB4C6A89183F4 /* FaceMapViews.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -59,6 +62,9 @@
 		B47C63C54F1D5C785EE49650 /* TodayScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayScreens.swift; sourceTree = "<group>"; };
 		0B8FE8C58B23D2288819C897 /* LooksAI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LooksAI.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5808DF2EEAD1128BC9B65697 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		BAA31D39232C1E40E236F0E5 /* FaceMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceMap.swift; sourceTree = "<group>"; };
+		C963FFCFE7817BBEF2E946AC /* FaceAgent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceAgent.swift; sourceTree = "<group>"; };
+		9334C5AB643FB4C6A89183F4 /* FaceMapViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceMapViews.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -93,6 +99,9 @@
 			children = (
 				774410542EADB361CD14C531 /* AppState.swift */,
 				D58EB8DC40A0A92916B8E5B8 /* Camera.swift */,
+				9334C5AB643FB4C6A89183F4 /* FaceMapViews.swift */,
+				C963FFCFE7817BBEF2E946AC /* FaceAgent.swift */,
+				BAA31D39232C1E40E236F0E5 /* FaceMap.swift */,
 				4EFAD136305CC1AE2CE0B340 /* Components.swift */,
 				1F588E868DD4B22C6266DD5E /* DebugShots.swift */,
 				B285774AF48F05373A387A70 /* ErrorScreens.swift */,
@@ -190,6 +199,9 @@
 			files = (
 				935C6A383370F9FBDC9953C4 /* AppState.swift in Sources */,
 				38CA6E4F4AED58075850C353 /* Camera.swift in Sources */,
+				51436D2D8999C89346486DAA /* FaceMapViews.swift in Sources */,
+				094752C25F8C56E47FB5446E /* FaceAgent.swift in Sources */,
+				8FD4C9E1F6C4990A5038F9BB /* FaceMap.swift in Sources */,
 				0F0D2D27D6F7F5BCB0D3D6C6 /* Components.swift in Sources */,
 				4E2B7263023624F9BF9CB7EE /* DebugShots.swift in Sources */,
 				73786E03B7F7BF80ABFE7767 /* ErrorScreens.swift in Sources */,

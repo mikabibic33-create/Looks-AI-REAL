@@ -414,19 +414,33 @@ struct Confetti: View {
     var body: some View {
         ZStack {
             ForEach(0..<count, id: \.self) { k in
-                let a = Double(k) / Double(count) * 2 * .pi + Double(k % 3) * 0.3
-                let d = 110.0 + Double((k * 37) % 70)
-                RoundedRectangle(cornerRadius: 1.5)
-                    .fill([Color(hex: 0xCEF668), Color(hex: 0x46D8BE), .white][k % 3])
-                    .frame(width: 4, height: 10)
-                    .rotationEffect(.degrees(on ? Double(k * 47) : 0))
-                    .offset(x: on ? cos(a) * d : 0, y: on ? sin(a) * d + 40 : 0)
-                    .opacity(on ? 0 : 1)
-                    .animation(.easeOut(duration: 1.6).delay(Double(k % 5) * 0.03), value: on)
+                ConfettiBit(k: k, count: count, on: on)
             }
         }
         .allowsHitTesting(false)
         .opacity(on ? 1 : 0)
+    }
+}
+
+struct ConfettiBit: View {
+    let k: Int
+    let count: Int
+    let on: Bool
+    private var angle: Double { Double(k) / Double(count) * 2 * Double.pi + Double(k % 3) * 0.3 }
+    private var dist: Double { 110 + Double((k * 37) % 70) }
+    private var colour: Color {
+        switch k % 3 { case 0: return Color(hex: 0xCEF668); case 1: return Color(hex: 0x46D8BE); default: return Color.white }
+    }
+    var body: some View {
+        let x: CGFloat = on ? CGFloat(cos(angle) * dist) : 0
+        let y: CGFloat = on ? CGFloat(sin(angle) * dist + 40) : 0
+        return RoundedRectangle(cornerRadius: 1.5)
+            .fill(colour)
+            .frame(width: 4, height: 10)
+            .rotationEffect(.degrees(on ? Double(k * 47) : 0))
+            .offset(x: x, y: y)
+            .opacity(on ? 0 : 1)
+            .animation(.easeOut(duration: 1.6).delay(Double(k % 5) * 0.03), value: on)
     }
 }
 

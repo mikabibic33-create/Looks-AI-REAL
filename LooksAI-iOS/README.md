@@ -1,47 +1,70 @@
 # Looks AI for iPhone (native SwiftUI)
 
-The Looks AI app written in Swift and SwiftUI, built screen for screen from the Figma page
-"Looks AI — new onboarding (Dec 19)", dark set. No web views and no extra packages.
+The Looks AI app written in Swift and SwiftUI. It has the 11 screens of the Figma page
+"Looks AI — new onboarding (Dec 19)" and every screen on the Looks AI design page, in three
+colour sets. No web views and no extra packages.
 
 ## Open and run it
 
 1. On your Mac, get the latest code:
    ```
    cd ~/Looks-AI-REAL
+   git fetch origin
+   git checkout claude/project-thread-l3woja
    git pull
+   open LooksAI-iOS/LooksAI.xcodeproj
    ```
-2. Open `LooksAI-iOS/LooksAI.xcodeproj` in Xcode (double-click it, or run `open LooksAI-iOS/LooksAI.xcodeproj`).
-3. At the top of Xcode, pick an iPhone simulator (for example iPhone 16 Pro), then press Run (⌘R).
+2. At the top of Xcode, pick an iPhone simulator (for example iPhone 16 Pro), then press Run (⌘R).
 
-You need **Xcode 16 or newer** (Xcode 16 runs on macOS Sonoma 14.5 or later). The app runs on iOS 17 and later.
+You need **Xcode 16 or newer**. The app runs on iOS 17 and later. This is a Swift app, so it runs
+in Xcode and the Simulator, not in Expo Go.
 
 To run it on your own iPhone: click the LooksAI project in Xcode, open **Signing & Capabilities**,
-and pick your Apple ID under **Team**. The Simulator needs no account.
+and pick your Apple ID under **Team**. The camera only works on a real iPhone; the Simulator shows a
+sample photo instead.
 
-## Screens (Figma order)
+## Colour sets
 
-1. Splash: L logo and "Looks AI"
-2. What brings you to Looks AI? (Step 1 of 5): 6 photo tiles, pick all that fit
-3. Tap what looks like you (Step 2 of 5): skin, hair and face shape
-4. Pick a daily goal (Step 3 of 5): 3, 5, 10 or 15 minutes
-5. Building your plan (Step 4 of 5): ring counts to 100%, rows tick off
-6. Your first quest: drink a glass of water, +10 XP
-7. 1 day streak!: flame, week strip, 1 streak freeze a week
-8. Want one tip each morning?: reminder time, schedules a daily notification
-9. Save your plan: Sign in with Apple or email
-10. Become the after: Day 1 vs Week 8 slider, Yearly $39.99 or Monthly $9.99
-11. Today: plan ring, Body / Skin / Confidence bars, 9 quests, floating tab bar
+Profile › Settings › Look: **Aurora Lime** (dark), **Matcha Light**, **Clean White**, or
+**Match my phone** (Matcha Light by day, Aurora Lime at night). Every screen redraws in the set you pick.
 
-Meals, Learn and Progress (with Settings behind the gear) follow the earlier dark tab designs,
-because the new Figma page only shows Today.
+## Where each screen is
 
-## Not wired up yet
+- **First open:** Splash › Welcome › the 11 Figma screens (goals, looks, daily goal, building,
+  first quest, streak, morning tip, save your plan, paywall) › Today.
+- **Today:** tap a quest's circle to tick it; tap Stand tall, Neck reset, Morning skin routine or the
+  skin lesson to open its player. Tick all 9 for All done. Your photo (top right) opens Profile.
+  Up next, Quick log and the day-one photo / Sunday check-in card are under the quests.
+- **Photos and plan:** Today › Take your day-one photo › How it works › Photo tips › Front photo
+  (too dark shows the retake screen) › Your day-one photo › Face scan › Analysing › Plan ready ›
+  Your first 3 wins › Your plan.
+- **Sign-up answers:** Profile › Your answers › About you › Your body › Goals › Looks areas ›
+  Muscle groups › Your first week › Your week.
+- **Glow-up:** Progress › Your glow-up (This week, Glow-up, Photos) › See your best version › Compare.
+- **Progress:** Weekly report runs Adding up your week › Your week is in › Week report.
+  Photos › Take is the Sunday photo with the ghost of day one; Compare two dates is under it.
+- **Meals:** Snap (camera) › Check the estimate; Type; Quick log.
+- **Learn:** lesson player, and Skin, routine by type.
+- **Profile:** Plan and billing (free trial, cancel, restore, payment failed), Notifications,
+  Morning alarm (preview the alarm › Good morning), evening notifications preview, Settings.
+- **Errors:** Camera is off shows when camera access is denied; You're offline shows when the phone
+  loses its connection.
 
-- **Payments:** the paywall is a preview. "Start my glow-up" opens the app; nothing is charged.
-  Real subscriptions need StoreKit and App Store Connect products.
-- **Sign in with Apple:** the button asks Apple to sign in, but the app has no account server yet,
-  so either button just moves on and everything stays saved on the phone. To turn it on fully, add the
-  "Sign in with Apple" capability in Signing & Capabilities (needs a paid Apple developer account).
-- **Quests** tick on tap. The guided players (stand tall, skin routine) from the Expo version are not in this build yet.
+Men and women versions (photos and wording) follow "Show me tips for" on About you.
 
-Everything is saved on the phone (UserDefaults). Progress › gear › "Start over and delete my data" resets it.
+## App Store pieces
+
+- **Subscriptions** use StoreKit 2 with the product ids `app.looksai.plus.yearly` and
+  `app.looksai.plus.monthly`. Create them in App Store Connect (one group, the yearly one with a
+  7-day free trial). Until they exist, the buttons start a local trial so you can try the screens.
+- **Sign in with Apple** asks Apple to sign in but there is no account server; add the capability
+  in Signing & Capabilities to turn it on fully.
+- **Camera** permission text is in the build settings (NSCameraUsageDescription).
+
+Everything is saved on the phone (UserDefaults, and photos in the app's Documents folder).
+Settings › Reset all progress deletes it.
+
+## Build check
+
+`.github/workflows/ios-build.yml` builds the app with Xcode on GitHub's Mac runners on every push
+to this branch.

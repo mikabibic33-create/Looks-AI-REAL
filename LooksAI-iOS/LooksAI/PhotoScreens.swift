@@ -603,18 +603,9 @@ struct PhotoOrbit: View {
             Circle().fill(RadialGradient(colors: [Palette.lime.opacity(0.18), .clear], center: .center, startRadius: 0, endRadius: 90))
                 .frame(width: 180, height: 180)
             ZStack {
-            ForEach(0..<photos.count, id: \.self) { i in
-                let a = Double(i) / Double(photos.count) * 2 * .pi - .pi / 2
-                Image(photos[i]).resizable().scaledToFill()
-                    .frame(width: 56, height: 56).clipShape(Circle())
-                    .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 1))
-                    .shadow(color: (i % 2 == 0 ? Palette.lime : Palette.teal).opacity(0.7), radius: 14)
-                    .rotationEffect(.degrees(spin ? -360 : 0))
-                    .offset(x: cos(a) * 118, y: sin(a) * 118)
-                    .scaleEffect(shown ? 1 : 0.2)
-                    .opacity(shown ? 1 : 0)
-                    .animation(.spring(response: 0.5, dampingFraction: 0.6).delay(Double(i) * 0.06), value: shown)
-            }
+                ForEach(0..<photos.count, id: \.self) { i in
+                    OrbitPhoto(name: photos[i], index: i, count: photos.count, spin: spin, shown: shown)
+                }
             }
             .rotationEffect(.degrees(spin ? 360 : 0))
             centre
@@ -624,6 +615,31 @@ struct PhotoOrbit: View {
             shown = true
             withAnimation(.linear(duration: 60).repeatForever(autoreverses: false)) { spin = true }
         }
+    }
+}
+
+/// One photo on the orbit, kept upright while the ring turns.
+struct OrbitPhoto: View {
+    let name: String
+    let index: Int
+    let count: Int
+    let spin: Bool
+    let shown: Bool
+    private var angle: Double { Double(index) / Double(count) * 2 * Double.pi - Double.pi / 2 }
+    private var glow: Color { index % 2 == 0 ? Palette.lime : Palette.teal }
+    var body: some View {
+        let x = CGFloat(cos(angle) * 118)
+        let y = CGFloat(sin(angle) * 118)
+        return Image(name).resizable().scaledToFill()
+            .frame(width: 56, height: 56)
+            .clipShape(Circle())
+            .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
+            .shadow(color: glow.opacity(0.7), radius: 14)
+            .rotationEffect(.degrees(spin ? -360 : 0))
+            .offset(x: x, y: y)
+            .scaleEffect(shown ? 1 : 0.2)
+            .opacity(shown ? 1 : 0)
+            .animation(.spring(response: 0.5, dampingFraction: 0.6).delay(Double(index) * 0.06), value: shown)
     }
 }
 

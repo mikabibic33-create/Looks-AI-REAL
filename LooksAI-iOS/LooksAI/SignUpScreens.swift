@@ -542,19 +542,20 @@ struct YourWeekScreen: View {
                     VStack(spacing: 0) {
                         ForEach(Array(days.enumerated()), id: \.offset) { i, d in
                             Button { Haptic.tap(); withAnimation(.spring(response: 0.35)) { openDay = openDay == d.0 ? nil : d.0 } } label: {
-                                HStack(spacing: 12) {
+                                HStack(spacing: 8) {
                                     Text(d.0).font(.system(size: 15, weight: .bold))
                                         .foregroundStyle(d.0 == today ? Palette.limeText : Palette.accentText)
-                                        .frame(width: 48, height: 48)
+                                        .frame(width: 44, height: 44)
                                         .background(RoundedRectangle(cornerRadius: 13, style: .continuous)
                                             .fill(d.0 == today ? Palette.lime : Palette.limeDim.opacity(Palette.isLight ? 1 : 0.6)))
                                     ForEach(Array(d.1.enumerated()), id: \.offset) { _, c in
-                                        HStack(spacing: 6) {
-                                            Image(systemName: c.0).font(.system(size: 12))
-                                            Text(c.1).font(.system(size: 14.5))
+                                        HStack(spacing: 5) {
+                                            Image(systemName: c.0).font(.system(size: 11))
+                                            Text(c.1).font(.system(size: 13.5)).lineLimit(1)
                                         }
+                                        .fixedSize()
                                         .foregroundStyle(Palette.text)
-                                        .padding(.horizontal, 11).frame(height: 32)
+                                        .padding(.horizontal, 9).frame(height: 30)
                                         .background(Capsule().fill(Palette.isLight ? Palette.card2 : Color.white.opacity(0.07)))
                                         .overlay(Capsule().strokeBorder(Palette.isLight ? Palette.outline : Color.white.opacity(0.12), lineWidth: 1))
                                     }

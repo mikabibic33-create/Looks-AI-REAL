@@ -187,7 +187,7 @@ struct RecipeSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Image(meal.image).resizable().scaledToFill().frame(height: 240).frame(maxWidth: .infinity).clipped()
+                FillImage(name: meal.image, height: 240)
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 Text(meal.title).font(.system(size: 28, weight: .bold)).tracking(-0.8).foregroundStyle(Palette.text).padding(.top, 18)
                 Text("\(meal.mins) min · \(meal.kcal) kcal").font(.lxSub).foregroundStyle(Palette.text2).padding(.top, 4)
@@ -261,7 +261,7 @@ struct LearnView: View {
                 TabHeader(over: "Lesson \(min(Lessons.all.count, app.s.lessonsDone.count + 1)) of \(Lessons.all.count)", title: "Learn")
                 Button { Haptic.tap(); open = hero } label: {
                     ZStack(alignment: .bottomLeading) {
-                        Image(hero.image).resizable().scaledToFill().frame(height: 320).frame(maxWidth: .infinity).clipped()
+                        FillImage(name: hero.image, height: 320)
                         LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .center, endPoint: .bottom)
                         ZStack {
                             Circle().fill(Palette.lime).frame(width: 64, height: 64)

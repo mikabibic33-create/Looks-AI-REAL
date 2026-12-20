@@ -25,7 +25,7 @@ struct HowItWorksScreen: View {
                     ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
                         VStack(alignment: .leading, spacing: 12) {
                             ZStack(alignment: .bottomLeading) {
-                                Image(s.0).resizable().scaledToFill().frame(height: 176).frame(maxWidth: .infinity).clipped()
+                                FillImage(name: s.0, height: 176)
                                 LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom)
                                 Text(s.1).font(.system(size: 24, weight: .bold)).foregroundStyle(.white).padding(18)
                             }
@@ -66,7 +66,7 @@ struct PhotoTipsScreen: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 13), GridItem(.flexible(), spacing: 13)], spacing: 18) {
                     ForEach(Array(tips.enumerated()), id: \.offset) { i, t in
                         VStack(alignment: .leading, spacing: 3) {
-                            Image(t.0).resizable().scaledToFill().frame(height: 204).frame(maxWidth: .infinity).clipped()
+                            FillImage(name: t.0, height: 204)
                                 .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                                 .overlay(alignment: .topLeading) {
                                     ZStack {
@@ -128,15 +128,13 @@ struct FrontPhotoScreen: View {
                 if cam.available {
                     CameraPreview(session: cam.session)
                 } else {
-                    Image(mode == "sunday" ? "ghost_face" : "face_front").resizable().scaledToFill()
+                    FullBleed(image: Image(mode == "sunday" ? "ghost_full" : "face_front_full"))
                 }
             }
             .ignoresSafeArea()
             if mode == "sunday" && ghostOn {
-                Group {
-                    if let g = ghost { Image(uiImage: g).resizable().scaledToFill() } else { Image("man_before").resizable().scaledToFill() }
-                }
-                .opacity(0.28).ignoresSafeArea().allowsHitTesting(false)
+                FullBleed(image: ghost.map { Image(uiImage: $0) } ?? Image("ghost_full"))
+                    .opacity(0.28).allowsHitTesting(false)
             }
             if tooDark { Color.black.opacity(0.55).ignoresSafeArea() }
             // Face oval
@@ -294,7 +292,7 @@ struct FrontPhotoScreen: View {
         if cam.available {
             cam.shoot { use($0) }
         } else {
-            use(UIImage(named: mode == "sunday" ? "ghost_face" : "face_front") ?? UIImage())
+            use(UIImage(named: mode == "sunday" ? "ghost_full" : "face_front_full") ?? UIImage())
         }
     }
 
@@ -451,12 +449,16 @@ struct LoadRow: View {
 struct Spinner2: View {
     @State private var spin = false
     var body: some View {
-        Circle().trim(from: 0, to: 0.3)
-            .stroke(Palette.lime, style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
-            .frame(width: 22, height: 22)
-            .rotationEffect(.degrees(spin ? 360 : 0))
-            .onAppear { withAnimation(.linear(duration: 0.9).repeatForever(autoreverses: false)) { spin = true } }
-            .background(Circle().stroke(Palette.track, lineWidth: 2.6).frame(width: 22, height: 22))
+        ZStack {
+            Circle().stroke(Palette.track, lineWidth: 2.6)
+            Circle().trim(from: 0, to: 0.3)
+                .stroke(Palette.lime, style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
+                .rotationEffect(.degrees(spin ? 360 : 0))
+                // Scoped to the turn only, so the spinner never drifts while the screen slides in.
+                .animation(.linear(duration: 0.9).repeatForever(autoreverses: false), value: spin)
+        }
+        .frame(width: 22, height: 22)
+        .onAppear { spin = true }
     }
 }
 
@@ -557,11 +559,11 @@ struct AnalysingScreen: View {
                         let st = tick.value >= Double(i + 1) * 33 ? 2 : (tick.value >= Double(i) * 33 ? 1 : 0)
                         HStack(spacing: 16) {
                             ZStack {
-                                if st == 2 { CheckBadge(size: 27).transition(.scale(scale: 0.3)) }
+                                if st == 2 { CheckBadge(size: 27) }
                                 else if st == 1 { Spinner2() }
                                 else { Circle().stroke(Palette.radio, lineWidth: 1.4).frame(width: 25, height: 25) }
                             }
-                            .frame(width: 28)
+                            .frame(width: 28, height: 28)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(r.0).font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.text)
                                 Text(r.1).font(.system(size: 14)).foregroundStyle(Palette.text3)
@@ -570,7 +572,6 @@ struct AnalysingScreen: View {
                         }
                         .padding(.horizontal, 18).frame(height: 67)
                         .opacity(st == 0 ? 0.5 : 1)
-                        .animation(.spring(response: 0.35, dampingFraction: 0.65), value: st)
                         if i < rows.count - 1 { RowDivider() }
                     }
                 }
@@ -608,12 +609,13 @@ struct PhotoOrbit: View {
                 }
             }
             .rotationEffect(.degrees(spin ? 360 : 0))
+            .animation(.linear(duration: 60).repeatForever(autoreverses: false), value: spin)
             centre
         }
         .frame(width: 300, height: 300)
         .onAppear {
             shown = true
-            withAnimation(.linear(duration: 60).repeatForever(autoreverses: false)) { spin = true }
+            spin = true
         }
     }
 }
@@ -636,6 +638,7 @@ struct OrbitPhoto: View {
             .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1))
             .shadow(color: glow.opacity(0.7), radius: 14)
             .rotationEffect(.degrees(spin ? -360 : 0))
+            .animation(.linear(duration: 60).repeatForever(autoreverses: false), value: spin)
             .offset(x: x, y: y)
             .scaleEffect(shown ? 1 : 0.2)
             .opacity(shown ? 1 : 0)
@@ -652,7 +655,8 @@ struct PlanReadyScreen: View {
                 PhotoOrbit(centre: AnyView(
                     Image(systemName: "sparkle").font(.system(size: 42, weight: .bold)).foregroundStyle(Palette.lime)
                         .scaleEffect(pulse ? 1.12 : 0.92)
-                        .onAppear { withAnimation(.easeInOut(duration: 1.2).repeatForever()) { pulse = true } }))
+                        .animation(.easeInOut(duration: 1.2).repeatForever(), value: pulse)
+                        .onAppear { pulse = true }))
                     .frame(maxWidth: .infinity)
                     .padding(.top, 50)
                 Spacer()

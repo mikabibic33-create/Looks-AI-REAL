@@ -85,22 +85,17 @@ struct FaceScanScreen: View {
     @EnvironmentObject var router: Router
     @StateObject private var tick = Ticker()
     @State private var sweep = false
+    private var faceImage: Image {
+        if let k = app.s.photoDates.last, let img = PhotoStore.load(k) { return Image(uiImage: img) }
+        return Image(app.s.women ? "woman_before" : "man_before")
+    }
     private let parts = ["Brows and eyes", "Skin and redness", "Hair and hairline", "Jaw and puffiness"]
     private let pins: [(String, CGFloat, CGFloat)] = [("Brows", 0.3, 0.29), ("Under eyes", 0.28, 0.35), ("Skin", 0.76, 0.40), ("Jaw line", 0.73, 0.54)]
 
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .top) {
-                Group {
-                    if let k = app.s.photoDates.last, let img = PhotoStore.load(k) {
-                        Image(uiImage: img).resizable().scaledToFill()
-                    } else {
-                        Image(app.s.women ? "woman_before" : "man_before").resizable().scaledToFill()
-                    }
-                }
-                .frame(width: g.size.width, height: g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom)
-                .clipped()
-                .ignoresSafeArea()
+                FullBleed(image: faceImage)
                 // Mesh of points over the face
                 FaceMesh(progress: tick.value / 100)
                     .frame(width: 230, height: 330)
@@ -120,6 +115,7 @@ struct FaceScanScreen: View {
                 Rectangle().fill(LinearGradient(colors: [.clear, Color(hex: 0xCEF668), .clear], startPoint: .leading, endPoint: .trailing))
                     .frame(height: 2).shadow(color: Color(hex: 0xCEF668), radius: 6)
                     .offset(y: sweep ? g.size.height * 0.62 : g.size.height * 0.12)
+                    .animation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true), value: sweep)
                 VStack(spacing: 0) {
                     ZStack {
                         Text("Scanning your face").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)
@@ -181,7 +177,7 @@ struct FaceScanScreen: View {
         .background(Color.black)
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
-            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { sweep = true }
+            sweep = true
             tick.run(seconds: 6) {
                 Haptic.success()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { router.replace(.analysing) }
@@ -573,11 +569,11 @@ struct CompareDatesScreen: View {
     @EnvironmentObject var app: AppState
     private var first: Image {
         if let k = app.s.photoDates.first, let i = PhotoStore.load(k) { return Image(uiImage: i) }
-        return Image(app.s.women ? "woman_before" : "pp0")
+        return Image(app.s.women ? "woman_before" : "man_before")
     }
     private var last: Image {
         if app.s.photoDates.count > 1, let k = app.s.photoDates.last, let i = PhotoStore.load(k) { return Image(uiImage: i) }
-        return Image(app.s.women ? "woman_best" : "pp3")
+        return Image(app.s.women ? "woman_best" : "man_best")
     }
     private var a: String { app.s.photoDates.first.map(prettyDay) ?? "Day one" }
     private var b: String { app.s.photoDates.count > 1 ? prettyDay(app.s.photoDates.last ?? "") : "Week 3" }

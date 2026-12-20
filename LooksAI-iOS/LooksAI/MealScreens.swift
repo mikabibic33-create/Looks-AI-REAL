@@ -20,13 +20,14 @@ struct SnapMealScreen: View {
         ZStack {
             Color.black.ignoresSafeArea()
             Group {
-                if cam.available { CameraPreview(session: cam.session) } else { Image("meal_spaghetti").resizable().scaledToFill() }
+                if cam.available { CameraPreview(session: cam.session) } else { FullBleed(image: Image("meal_cam")) }
             }
             .ignoresSafeArea()
             Color.black.opacity(0.15).ignoresSafeArea()
             // Corner brackets breathe in and out.
             CornerBrackets().frame(width: 340, height: 340).offset(y: -40)
                 .scaleEffect(corners ? 1 : 1.04)
+                .animation(.easeInOut(duration: 1.3).repeatForever(), value: corners)
             VStack(spacing: 0) {
                 ZStack {
                     Text("Log \(mealSlotNow())").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)
@@ -73,7 +74,7 @@ struct SnapMealScreen: View {
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
             cam.start(front: false)
-            withAnimation(.easeInOut(duration: 1.3).repeatForever()) { corners = true }
+            corners = true
         }
         .onDisappear { cam.stop() }
         .onChange(of: cam.denied) { _, d in if d { router.replace(.cameraOff) } }
@@ -222,14 +223,14 @@ struct CheckEstimateScreen: View {
 /// Turns typed food into lines with rough protein and calories, on the phone.
 enum FoodGuess {
     static let table: [(String, String, Int, Int)] = [
-        ("egg", "eggs, scrambled", 6, 78), ("toast", "slice toast, butter", 3, 130), ("latte", "Latte, small", 6, 120),
+        ("egg", "eggs, scrambled", 6, 78), ("toast", "slice toast, butter", 3, 160), ("latte", "Latte, small", 6, 120),
         ("oat", "Oats with milk", 10, 300), ("banana", "Banana", 1, 105), ("coffee", "Coffee", 0, 5),
         ("chicken", "Chicken breast", 31, 165), ("rice", "Rice, 1 cup", 4, 205), ("salmon", "Salmon fillet", 25, 280),
         ("yogurt", "Greek yogurt", 17, 130), ("yoghurt", "Greek yoghurt", 17, 130), ("burrito", "Burrito bowl", 32, 650),
         ("salad", "Salad", 3, 120), ("apple", "Apple", 0, 95), ("protein", "Protein shake", 25, 140),
         ("pasta", "Pasta, 1 cup", 8, 220), ("spaghetti", "Spaghetti, 1 cup", 8, 220), ("milk", "Milk, 1 glass", 8, 120)]
     static func parse(_ text: String) -> [(String, Int, Int)] {
-        let parts = text.lowercased().replacingOccurrences(of: " and ", with: ",").split(separator: ",")
+        let parts = text.lowercased().split(separator: ",")
         return parts.compactMap { (raw) -> (String, Int, Int)? in
             let p = raw.trimmingCharacters(in: .whitespaces)
             guard !p.isEmpty else { return nil }

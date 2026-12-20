@@ -86,7 +86,7 @@ struct ProfileScreen: View {
     }
     private func stat(_ i: String, _ c: Color, _ l: String, _ v: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 5) { Image(systemName: i).font(.system(size: 13)).foregroundStyle(c); Text(l).font(.system(size: 13.5)).foregroundStyle(Palette.text2).lineLimit(1) }
+            HStack(spacing: 5) { Image(systemName: i).font(.system(size: 13)).foregroundStyle(c); Text(l).font(.system(size: 12.5)).foregroundStyle(Palette.text2).lineLimit(1).minimumScaleFactor(0.8) }
             CountUp(to: v, duration: 0.8, font: .system(size: 28, weight: .bold), color: Palette.text)
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(14)
@@ -251,9 +251,10 @@ struct NotificationsScreen: View {
     private func row(_ i: String, _ c: Color, _ t: String, _ v: String?, _ b: Binding<Bool>) -> some View {
         HStack(spacing: 14) {
             IconChip(system: i, color: c)
-            Text(t).font(.system(size: 17, weight: .medium)).foregroundStyle(Palette.text)
-            Spacer()
-            if let v { Text(v).font(.system(size: 15)).foregroundStyle(Palette.text3) }
+            Text(t).font(.system(size: 16.5, weight: .medium)).foregroundStyle(Palette.text)
+                .lineLimit(1).minimumScaleFactor(0.85).layoutPriority(1)
+            Spacer(minLength: 4)
+            if let v { Text(v).font(.system(size: 14.5)).foregroundStyle(Palette.text3).lineLimit(1) }
             Toggle("", isOn: b).labelsHidden().tint(Palette.lime)
         }
         .padding(.horizontal, 18).frame(height: 64)
@@ -308,7 +309,7 @@ struct AlarmSettingsScreen: View {
                 NavHeader(title: "Morning alarm")
                 Button { Haptic.tap(); picker = true } label: {
                     ZStack(alignment: .bottomLeading) {
-                        Image("gm_bg").resizable().scaledToFill().frame(height: 252).frame(maxWidth: .infinity).clipped()
+                        FillImage(name: "gm_bg", height: 252)
                         LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom)
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(alignment: .lastTextBaseline, spacing: 6) {
@@ -401,7 +402,7 @@ struct MorningAlarmScreen: View {
     var body: some View {
         GeometryReader { g in
             ZStack {
-                Image("bedroom_dawn").resizable().scaledToFill().frame(width: g.size.width, height: g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom).clipped().ignoresSafeArea()
+                FullBleed(image: Image("bedroom_dawn"))
                 Color.black.opacity(0.25).ignoresSafeArea()
                 VStack(spacing: 0) {
                     Text(dayLabel(0, "EEEE, MMMM d")).font(.system(size: 21, weight: .semibold)).foregroundStyle(.white).padding(.top, 30)
@@ -543,7 +544,7 @@ struct EveningNotificationsScreen: View {
     var body: some View {
         GeometryReader { g in
             ZStack {
-                Image("alldone_bg").resizable().scaledToFill().frame(width: g.size.width, height: g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom).clipped().ignoresSafeArea()
+                PhotoBackdrop(name: "lock_bg2", fraction: 0.9, fade: Color(hex: 0x1F2A16))
                 Color.black.opacity(0.15).ignoresSafeArea()
                 VStack(spacing: 0) {
                     Text(dayLabel(0, "EEEE, MMMM d")).font(.system(size: 21, weight: .semibold)).foregroundStyle(.white).padding(.top, 30)

@@ -123,19 +123,20 @@ struct TodayView: View {
                         .tracking(-1)
                         .foregroundStyle(Palette.text)
                     Spacer()
+                    // Figma Today: the streak pill sits beside the greeting.
                     Button { router.go(.profile) } label: {
-                        Image(app.s.women ? "avatar_w" : "avatar_m").resizable().scaledToFill()
-                            .frame(width: 40, height: 40).clipShape(Circle())
-                            .overlay(Circle().strokeBorder(Palette.lime, lineWidth: 2).padding(-3))
+                        HStack(spacing: 5) {
+                            MiniFlame(size: 16)
+                            Text("\(max(1, app.liveStreak)) day").font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.accentText)
+                        }
+                        .padding(.horizontal, 12).frame(height: 32)
+                        .background(Capsule().fill(Palette.limeDim))
                     }
-                    .buttonStyle(PressStyle(scale: 0.92))
-                    .accessibilityLabel("Profile")
+                    .buttonStyle(PressStyle(scale: 0.94))
+                    .accessibilityLabel("\(app.liveStreak) day streak. Opens your profile.")
                 }
                 .padding(.top, 4)
                 .stagger(0)
-                pills
-                    .padding(.top, 13)
-                    .stagger(1)
                 planCard
                     .padding(.top, 14)
                     .stagger(2)
@@ -365,12 +366,6 @@ struct QuestRow: View {
                         }
                         .opacity(done ? 0.75 : 1)
                     Spacer(minLength: 8)
-                    if open != nil && !done {
-                        Image(systemName: "play.circle.fill").font(.system(size: 17)).foregroundStyle(Palette.accentText).padding(.trailing, 8)
-                    }
-                    Text("\(quest.mins) min")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(Palette.text3)
                     XPPill(big: false)
                         .padding(.leading, 11)
                         .padding(.trailing, 14)

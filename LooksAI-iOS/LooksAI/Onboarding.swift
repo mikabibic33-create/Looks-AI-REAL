@@ -320,10 +320,6 @@ struct DailyGoalScreen: View {
                     .font(.system(size: 15))
                     .foregroundStyle(Palette.text2)
                     .padding(.top, 13)
-                Text("Every quest takes 3 minutes or less.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Palette.text2)
-                    .padding(.top, 5)
                 VStack(spacing: 12) {
                     ForEach(Array(Catalog.dailyGoals.enumerated()), id: \.element.id) { i, g in
                         DailyGoalCard(goal: g, on: app.s.dailyMin == g.id) { app.s.dailyMin = g.id }

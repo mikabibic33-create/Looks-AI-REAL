@@ -32,10 +32,10 @@ enum Catalog {
         Pick(id: "square", title: "Square", image: "face_square"), Pick(id: "heart", title: "Heart", image: "face_heart"),
     ]
     static let dailyGoals: [DailyGoalOption] = [
-        DailyGoalOption(id: 3, title: "3 min", sub: "Quick", bars: 1),
-        DailyGoalOption(id: 5, title: "5 min", sub: "Easy", bars: 2),
-        DailyGoalOption(id: 10, title: "10 min", sub: "Steady", bars: 3, badge: "Most picked"),
-        DailyGoalOption(id: 15, title: "15 min", sub: "Serious", bars: 4),
+        DailyGoalOption(id: 5, title: "5 min", sub: "Easy", bars: 1),
+        DailyGoalOption(id: 10, title: "10 min", sub: "Steady", bars: 2, badge: "Most picked"),
+        DailyGoalOption(id: 15, title: "15 min", sub: "Serious", bars: 3),
+        DailyGoalOption(id: 20, title: "20 min", sub: "All in", bars: 4),
     ]
     /// Today's 9 quests. The first four are the ones the Figma shows.
     static let quests: [Quest] = [

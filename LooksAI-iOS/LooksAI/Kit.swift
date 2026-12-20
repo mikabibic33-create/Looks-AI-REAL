@@ -247,6 +247,7 @@ struct ListRow: View {
                 IconChip(system: system, color: tint)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.system(size: 17, weight: .medium)).foregroundStyle(titleColor ?? Palette.text)
+                        .lineLimit(1).minimumScaleFactor(0.82)
                     if let sub { Text(sub).font(.system(size: 13.5)).foregroundStyle(Palette.text3) }
                 }
                 Spacer(minLength: 6)
@@ -346,8 +347,7 @@ struct PhotoTile: View {
             action()
         } label: {
             ZStack(alignment: .bottomLeading) {
-                Image(image).resizable().scaledToFill()
-                    .frame(maxWidth: .infinity).frame(height: height).clipped()
+                FillImage(name: image, height: height)
                 LinearGradient(colors: [.clear, .black.opacity(0.72)], startPoint: UnitPoint(x: 0.5, y: 0.35), endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.system(size: 18.5, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
@@ -417,6 +417,7 @@ struct ShineButton: View {
                             .frame(width: 70)
                             .rotationEffect(.degrees(18))
                             .offset(x: sweep ? g.size.width + 70 : -140)
+                            .animation(.easeInOut(duration: 1.4).delay(0.8).repeatForever(autoreverses: false), value: sweep)
                     }
                     .clipShape(Capsule())
                     .allowsHitTesting(false)
@@ -424,7 +425,7 @@ struct ShineButton: View {
         }
         .buttonStyle(PressStyle())
         .onAppear {
-            withAnimation(.easeInOut(duration: 1.4).delay(0.8).repeatForever(autoreverses: false)) { sweep = true }
+            sweep = true
         }
     }
 }
@@ -563,5 +564,54 @@ struct Avatar: View {
             .frame(width: size, height: size)
             .clipShape(Circle())
             .overlay(Circle().strokeBorder(ring ? Palette.lime : .clear, lineWidth: 3).padding(-6))
+    }
+}
+
+// MARK: - Photos that never push the layout
+
+/// A photo that fills the whole screen behind everything (use as `.background { FullBleed(...) }`).
+struct FullBleed: View {
+    let image: Image
+    var body: some View {
+        GeometryReader { g in
+            image.resizable().scaledToFill()
+                .frame(width: g.size.width, height: g.size.height)
+                .clipped()
+        }
+        .ignoresSafeArea()
+    }
+}
+
+/// A photo across the top part of the screen that fades into the page colour below it.
+struct PhotoBackdrop: View {
+    let name: String
+    var fraction: CGFloat = 0.62
+    var fade: Color = Color(hex: 0x05090A)
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .top) {
+                fade
+                Image(name).resizable().scaledToFill()
+                    .frame(width: g.size.width, height: g.size.height * fraction)
+                    .clipped()
+                LinearGradient(colors: [.clear, fade.opacity(0.85), fade],
+                               startPoint: UnitPoint(x: 0.5, y: fraction * 0.5),
+                               endPoint: UnitPoint(x: 0.5, y: fraction))
+            }
+        }
+        .ignoresSafeArea()
+    }
+}
+
+/// A photo cropped to fill a box of a set height and the available width.
+struct FillImage: View {
+    let name: String
+    let height: CGFloat
+    var body: some View {
+        Color.clear
+            .frame(height: height)
+            .frame(maxWidth: .infinity)
+            .overlay(Image(name).resizable().scaledToFill())
+            .clipped()
     }
 }

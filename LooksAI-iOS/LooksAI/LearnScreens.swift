@@ -26,10 +26,8 @@ struct LessonScreen: View {
         let s = lesson.steps[i]
         GeometryReader { g in
             ZStack(alignment: .top) {
-                Image(s.2).resizable().scaledToFill()
-                    .frame(width: g.size.width, height: g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom).clipped()
+                FullBleed(image: Image(s.2))
                     .scaleEffect(1 + t / stepLength * 0.05)
-                    .ignoresSafeArea()
                     .id(i).transition(.opacity)
                 LinearGradient(colors: [.black.opacity(0.35), .clear, Color(hex: 0x05090A).opacity(0.92)],
                                startPoint: .top, endPoint: .bottom).ignoresSafeArea()
@@ -165,7 +163,7 @@ struct SkinByTypeScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 NavHeader(title: "Skin", rightSystem: saved ? "bookmark.fill" : "bookmark", onRight: { saved.toggle() })
                 ZStack(alignment: .bottomLeading) {
-                    Image("skin_hero").resizable().scaledToFill().frame(height: 250).frame(maxWidth: .infinity).clipped()
+                    FillImage(name: "skin_hero", height: 250)
                     LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .center, endPoint: .bottom)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Your skin type").font(.system(size: 15)).foregroundStyle(.white.opacity(0.85))

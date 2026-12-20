@@ -89,6 +89,7 @@ struct OfflineScreen: View {
                 Circle().fill(Palette.isLight ? Palette.card : Color.white.opacity(0.07)).frame(width: 112, height: 112)
                     .overlay(Circle().strokeBorder(Palette.isLight ? Palette.outline : Color.white.opacity(0.14)))
                     .scaleEffect(pulse ? 1.05 : 1)
+                    .animation(.easeInOut(duration: 1.2).repeatForever(), value: pulse)
                 Image(systemName: "wifi.slash").font(.system(size: 36, weight: .medium)).foregroundStyle(Palette.text2)
             }
             Text("You're offline").font(.system(size: 32, weight: .bold)).tracking(-0.8).foregroundStyle(Palette.text).padding(.top, 34)
@@ -105,7 +106,7 @@ struct OfflineScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(AuroraBackground())
-        .onAppear { withAnimation(.easeInOut(duration: 1.2).repeatForever()) { pulse = true } }
+        .onAppear { pulse = true }
     }
     private func row(_ ok: Bool, _ t: String) -> some View {
         HStack(spacing: 12) {

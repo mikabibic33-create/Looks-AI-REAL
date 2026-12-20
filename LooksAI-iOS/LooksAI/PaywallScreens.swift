@@ -132,7 +132,7 @@ struct PlusPaywallScreen: View {
 
     private func card(_ img: String, _ t: String, _ s: String, _ i: Int) -> some View {
         ZStack(alignment: .bottomLeading) {
-            Image(img + (app.s.women ? "_w" : "")).resizable().scaledToFill().frame(height: 160).frame(maxWidth: .infinity).clipped()
+            FillImage(name: img + (app.s.women ? "_w" : ""), height: 160)
             LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 0) {
                 Text(t).font(.system(size: 18, weight: .bold)).foregroundStyle(.white)

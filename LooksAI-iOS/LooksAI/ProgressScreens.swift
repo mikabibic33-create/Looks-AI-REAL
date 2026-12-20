@@ -51,7 +51,12 @@ struct ProgressTab: View {
                         TitleText(text: "Progress", size: 33)
                     }
                     Spacer()
-                    StreakPill(days: app.liveStreak).padding(.bottom, 4)
+                    HStack(spacing: 8) {
+                        StreakPill(days: app.liveStreak)
+                        CircleButton(system: "person.fill", size: 38) { router.go(.profile) }
+                            .accessibilityLabel("Profile")
+                    }
+                    .padding(.bottom, 4)
                 }
                 .padding(.top, 10).stagger(0)
                 // Week card: ring and day bars that grow (Charts motion).
@@ -99,13 +104,13 @@ struct ProgressTab: View {
                             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                         VStack(spacing: 10) {
                             HStack(spacing: 10) {
-                                Image("pw_meals").resizable().scaledToFill().frame(height: 156).frame(maxWidth: .infinity).clipped()
+                                FillImage(name: "pw_meals", height: 156)
                                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                                Image("rp_skin").resizable().scaledToFill().frame(height: 156).frame(maxWidth: .infinity).clipped()
+                                FillImage(name: "rp_skin", height: 156)
                                     .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                             }
                             ZStack(alignment: .bottom) {
-                                Image("salmon_hero").resizable().scaledToFill().frame(height: 158).frame(maxWidth: .infinity).clipped()
+                                FillImage(name: "salmon_hero", height: 158)
                                 ZStack {
                                     Circle().fill(Color(hex: 0xCEF668)).frame(width: 54, height: 54)
                                     Image(systemName: "play.fill").font(.system(size: 20)).foregroundStyle(Color(hex: 0x0A1205)).offset(x: 2)
@@ -248,7 +253,7 @@ struct ReportTiles: View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
             ForEach(Array(tiles.enumerated()), id: \.offset) { i, t in
                 VStack(alignment: .leading, spacing: 0) {
-                    Image(t.0).resizable().scaledToFill().frame(height: 104).frame(maxWidth: .infinity).clipped()
+                    FillImage(name: t.0, height: 104)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(t.1).font(.system(size: 18, weight: .semibold)).foregroundStyle(Palette.text)
                         Text(t.2).font(.system(size: 14)).foregroundStyle(Palette.text3)

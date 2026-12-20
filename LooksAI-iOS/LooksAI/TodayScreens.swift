@@ -100,11 +100,7 @@ struct CuePlayer: View {
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .top) {
-                Image(image).resizable().scaledToFill()
-                    .frame(width: g.size.width, height: g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom).clipped()
-                    .ignoresSafeArea()
-                LinearGradient(colors: [.clear, Color(hex: 0x05090A).opacity(0.85), Color(hex: 0x05090A)],
-                               startPoint: UnitPoint(x: 0.5, y: 0.35), endPoint: .bottom).ignoresSafeArea()
+                PhotoBackdrop(name: image, fraction: 0.68)
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
                         Text(tag).font(.system(size: 12.5, weight: .heavy)).foregroundStyle(Color(hex: 0x0A1205))
@@ -242,8 +238,7 @@ struct SkinStepScreen: View {
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .topLeading) {
-                Image(i == 1 ? "skinstep_bg" : (i == 0 ? "learn_cleanse" : (i == 2 ? "learn_moisturise" : "learn_serum"))).resizable().scaledToFill()
-                    .frame(width: g.size.width, height: g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom).clipped().ignoresSafeArea()
+                PhotoBackdrop(name: i == 1 ? "skinstep_bg" : (i == 0 ? "learn_cleanse" : (i == 2 ? "learn_moisturise" : "learn_serum")), fraction: 0.78)
                     .id(i).transition(.opacity)
                 LinearGradient(colors: [.clear, Color(hex: 0x05090A).opacity(0.9)], startPoint: UnitPoint(x: 0.5, y: 0.45), endPoint: .bottom).ignoresSafeArea()
                 VStack(alignment: .leading, spacing: 0) {

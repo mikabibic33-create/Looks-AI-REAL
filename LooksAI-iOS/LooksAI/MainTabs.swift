@@ -8,7 +8,7 @@ enum AppTab: String, CaseIterable {
 }
 
 struct MainView: View {
-    @State private var tab: AppTab = .today
+    @State private var tab: AppTab = Shot.name.flatMap { Shot.tabs[$0] } ?? .today
     @EnvironmentObject var router: Router
     @EnvironmentObject var net: NetworkWatch
 
@@ -40,6 +40,12 @@ struct MainView: View {
         }
         .overlay {
             if !net.online { OfflineScreen().transition(.opacity) }
+        }
+        .onAppear {
+            if let n = Shot.name, let r = Shot.routes[n], router.path.isEmpty {
+                var t = Transaction(); t.disablesAnimations = true
+                withTransaction(t) { router.path = [r] }
+            }
         }
         .animation(.easeInOut(duration: 0.3), value: net.online)
     }

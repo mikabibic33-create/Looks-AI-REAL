@@ -9,7 +9,7 @@ enum OnbStep: Int, CaseIterable {
 
 struct OnboardingFlow: View {
     @EnvironmentObject var app: AppState
-    @State private var step: OnbStep = .welcome
+    @State private var step: OnbStep = Shot.name.flatMap { Shot.onboarding[$0] } ?? .welcome
     @State private var forward = true
 
     var body: some View {

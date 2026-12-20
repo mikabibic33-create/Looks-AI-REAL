@@ -9,7 +9,7 @@ on:
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Xcode version
@@ -19,8 +19,40 @@ jobs:
           set -o pipefail
           xcodebuild -project LooksAI-iOS/LooksAI.xcodeproj -scheme LooksAI \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
       - name: Errors
         if: failure()
         run: grep -E "error:" build.log | sort -u | head -200
+      - name: Screenshots of every screen in every colour set
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/LooksAI.app
+          DEV=$(xcrun simctl list devices available | grep -E "iPhone 16 Pro \(" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$DEV"
+          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          xcrun simctl install "$DEV" "$APP"
+          xcrun simctl privacy "$DEV" grant camera app.looksai.mobile || true
+          xcrun simctl privacy "$DEV" grant photos app.looksai.mobile || true
+          mkdir -p shots
+          SCREENS="splash welcome goals looks daily buildingFigma firstQuest streak tip save paywallFigma today meals learn progress profile settings notifications alarmSettings goodMorning morningAlarm eveningNotifications paywall freeTrial trialStarted planBilling cancelTrial restored paymentFailed aboutYou yourBody workOn lookAreas muscles planFromPicks yourWeek photoTips howItWorks frontPhoto dayOnePhotos analysing building planReady firstWins yourPlan glowUp faceScan bestVersion compareFront standTall routineReps skinStep allDone checkIn snapMeal checkEstimate typeMeal progressPhotos compareDates ghostOverlay addingUp weekIsIn weeklyReport skinByType lesson cameraOff offline"
+          for LOOK in dark matcha white; do
+            for S in $SCREENS; do
+              xcrun simctl terminate "$DEV" app.looksai.mobile 2>/dev/null || true
+              xcrun simctl launch "$DEV" app.looksai.mobile -shot "$S" -look "$LOOK" >/dev/null
+              sleep 3.2
+              xcrun simctl io "$DEV" screenshot --type=jpeg "shots/$LOOK-$S.jpg" >/dev/null 2>&1
+            done
+          done
+          for S in welcome workOn lookAreas glowUp paywall profile today; do
+            xcrun simctl terminate "$DEV" app.looksai.mobile 2>/dev/null || true
+            xcrun simctl launch "$DEV" app.looksai.mobile -shot "$S" -look dark -women 1 >/dev/null
+            sleep 3.2
+            xcrun simctl io "$DEV" screenshot --type=jpeg "shots/women-$S.jpg" >/dev/null 2>&1
+          done
+          ls shots | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots
+          retention-days: 7

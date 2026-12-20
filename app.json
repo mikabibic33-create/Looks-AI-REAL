@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "Looks AI",
+    "slug": "looks-ai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#05090A",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#05090A"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.looksai.mobile",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Looks AI uses the camera for your front photo and meal photos. Photos stay on this phone.",
+        "NSPhotoLibraryUsageDescription": "Pick a photo for your plan. It stays on this phone."
+      }
+    },
+    "android": {
+      "package": "app.looksai.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#142A23",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": ["CAMERA"],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "name": "Looks AI",
+      "backgroundColor": "#05090A",
+      "themeColor": "#05090A"
+    },
+    "plugins": [
+      ["expo-camera", { "cameraPermission": "Looks AI uses the camera for your front photo and meal photos. Photos stay on this phone." }],
+      ["expo-image-picker", { "photosPermission": "Pick a photo for your plan. It stays on this phone." }],
+      "expo-notifications"
+    ]
+  }
+}

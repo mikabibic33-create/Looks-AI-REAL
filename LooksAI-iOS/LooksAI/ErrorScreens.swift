@@ -81,15 +81,18 @@ struct CameraOffScreen: View {
 
 struct OfflineScreen: View {
     @EnvironmentObject var net: NetworkWatch
-    @State private var pulse = false
     var body: some View {
         VStack(spacing: 0) {
             Spacer().frame(height: 120)
             ZStack {
-                Circle().fill(Palette.isLight ? Palette.card : Color.white.opacity(0.07)).frame(width: 112, height: 112)
-                    .overlay(Circle().strokeBorder(Palette.isLight ? Palette.outline : Color.white.opacity(0.14)))
-                    .scaleEffect(pulse ? 1.05 : 1)
-                    .animation(.easeInOut(duration: 1.2).repeatForever(), value: pulse)
+                // Time-driven pulse: no repeatForever, so the circle can't drift while the screen slides in.
+                TimelineView(.animation) { tl in
+                    let t = tl.date.timeIntervalSinceReferenceDate
+                    Circle().fill(Palette.isLight ? Palette.card : Color.white.opacity(0.07)).frame(width: 112, height: 112)
+                        .overlay(Circle().strokeBorder(Palette.isLight ? Palette.outline : Color.white.opacity(0.14)))
+                        .scaleEffect(1 + 0.025 * (1 - cos(t * .pi / 1.2)))
+                }
+                .frame(width: 118, height: 118)
                 Image(systemName: "wifi.slash").font(.system(size: 36, weight: .medium)).foregroundStyle(Palette.text2)
             }
             Text("You're offline").font(.system(size: 32, weight: .bold)).tracking(-0.8).foregroundStyle(Palette.text).padding(.top, 34)
@@ -106,7 +109,6 @@ struct OfflineScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(AuroraBackground())
-        .onAppear { pulse = true }
     }
     private func row(_ ok: Bool, _ t: String) -> some View {
         HStack(spacing: 12) {

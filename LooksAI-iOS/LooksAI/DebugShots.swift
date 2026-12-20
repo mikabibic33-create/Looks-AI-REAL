@@ -43,6 +43,7 @@ enum Shot {
         app.s.women = value("women") == "1"
         app.s.onboarded = onboarding[n] == nil && n != "splash"
         if app.s.streak == 0 { app.s.streak = 3; app.s.lastActive = AppState.dayKey(); app.s.xp = 60 }
+        if n == "allDone" { app.s.done[AppState.dayKey()] = Catalog.quests.map(\.id) }
         if app.s.plan == "free" && (n == "planBilling" || n == "restored") { app.s.plan = "trial"; app.s.trialStarted = AppState.dayKey() }
     }
 }

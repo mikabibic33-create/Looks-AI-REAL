@@ -368,7 +368,8 @@ struct PhotoTile: View {
     var body: some View {
         ZStack {
             if let image, let ui = UIImage(named: image, in: .module, with: nil) {
-                Image(uiImage: ui).resizable().scaledToFill()
+                // Color.clear takes the size it is given; the photo fills it without pushing the layout wider.
+                Color.clear.overlay { Image(uiImage: ui).resizable().scaledToFill() }.clipped()
             } else {
                 LinearGradient(colors: [p.glowA.opacity(1), p.glowB.opacity(1), p.accent.opacity(0.5)],
                                startPoint: .topLeading, endPoint: .bottomTrailing)

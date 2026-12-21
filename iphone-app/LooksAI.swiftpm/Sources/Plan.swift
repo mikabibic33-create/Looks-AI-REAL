@@ -205,7 +205,7 @@ struct CrowdFace: View {
     var body: some View {
         let name = "crowd_\(seed % 24)"
         if let ui = UIImage(named: name, in: .module, with: nil) {
-            Image(uiImage: ui).resizable().scaledToFill().clipped()
+            Color.clear.overlay { Image(uiImage: ui).resizable().scaledToFill() }.clipped()
         } else {
             let tones: [UInt32] = [0x8D5A3B, 0xC68B63, 0xE2B48F, 0x6B4429, 0xF1CBA8, 0xA86F4C, 0x4E3020, 0xD9A27C]
             let bgs: [UInt32] = [0xDDE5D8, 0xCAD4CC, 0xE8E2D6, 0xD3DCE3, 0xE4DCD8]

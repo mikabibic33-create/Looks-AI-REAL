@@ -68,7 +68,7 @@ struct FacePhoto: View {
     var body: some View {
         Group {
             if let image, !after {
-                Image(uiImage: image).resizable().scaledToFill()
+                Color.clear.overlay { Image(uiImage: image).resizable().scaledToFill() }
                     .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
             } else {
                 PhotoTile(image: after ? "face_after" : "face_before", symbol: "person.crop.square", radius: radius)

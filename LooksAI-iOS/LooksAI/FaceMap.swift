@@ -70,7 +70,9 @@ enum FaceMapper {
                 return (FaceMapResult.empty(count: faces.count, size: size), img)
             }
             let q = (quality.results ?? []).first.flatMap { $0.faceCaptureQuality }.map(Double.init)
-            let result = build(face: face, lm: lm, size: size, count: faces.count, quality: q, cg: cg)
+            var modern: [String: [CGPoint]]? = nil
+            if #available(iOS 18.0, *) { modern = await modernPoints(cg, size: size) }
+            let result = build(face: face, lm: lm, size: size, count: faces.count, quality: q, cg: cg, modern: modern)
             return (result, img)
         }.value
     }
@@ -115,7 +117,33 @@ enum FaceMapper {
         }
     }
 
-    private static func build(face: VNFaceObservation, lm: VNFaceLandmarks2D, size: CGSize, count: Int, quality: Double?, cg: CGImage) -> FaceMapResult {
+    /// Landmark points from Vision's newer Swift API, which reads them straight into image
+    /// coordinates. On iOS 26 this avoids the shifted points of the older API.
+    @available(iOS 18.0, *)
+    private static func modernPoints(_ cg: CGImage, size: CGSize) async -> [String: [CGPoint]]? {
+        guard let faces = try? await DetectFaceLandmarksRequest().perform(on: cg),
+              let face = faces.max(by: { $0.boundingBox.width < $1.boundingBox.width }),
+              let lm = face.landmarks else { return nil }
+        func p(_ r: FaceObservation.Landmarks2D.Region?) -> [CGPoint] {
+            r?.pointsInImageCoordinates(size, origin: .upperLeft) ?? []
+        }
+        return ["contour": p(lm.faceContour), "leftBrow": p(lm.leftEyebrow), "rightBrow": p(lm.rightEyebrow),
+                "leftEye": p(lm.leftEye), "rightEye": p(lm.rightEye), "nose": p(lm.nose), "noseCrest": p(lm.noseCrest),
+                "median": p(lm.medianLine), "outerLips": p(lm.outerLips), "innerLips": p(lm.innerLips),
+                "leftPupil": p(lm.leftPupil), "rightPupil": p(lm.rightPupil)]
+    }
+
+    /// True when most points sit inside the face box (grown a little), as real landmarks do.
+    private static func plausible(_ pts: [CGPoint], in rect: CGRect) -> Bool {
+        guard pts.count > 20 else { return false }
+        let box = rect.insetBy(dx: -rect.width * 0.15, dy: -rect.height * 0.25)
+        let inside = pts.filter { box.contains($0) }.count
+        let xs = pts.map(\.x)
+        let span = (xs.max() ?? 0) - (xs.min() ?? 0)
+        return Double(inside) / Double(pts.count) > 0.85 && span > rect.width * 0.6
+    }
+
+    private static func build(face: VNFaceObservation, lm: VNFaceLandmarks2D, size: CGSize, count: Int, quality: Double?, cg: CGImage, modern: [String: [CGPoint]]?) -> FaceMapResult {
         let names: [(String, VNFaceLandmarkRegion2D?)] = [
             ("contour", lm.faceContour), ("leftBrow", lm.leftEyebrow), ("rightBrow", lm.rightEyebrow),
             ("leftEye", lm.leftEye), ("rightEye", lm.rightEye), ("nose", lm.nose), ("noseCrest", lm.noseCrest),
@@ -123,8 +151,15 @@ enum FaceMapper {
             ("leftPupil", lm.leftPupil), ("rightPupil", lm.rightPupil)]
         let bb = face.boundingBox
         let mapper = PointMapper(names.map { $0.1 }, size: size, box: bb)
-        let regions = names.map { FaceRegion(name: $0.0, points: mapper.map($0.1)) }.filter { !$0.points.isEmpty }
         let rect = CGRect(x: bb.minX * size.width, y: (1 - bb.maxY) * size.height, width: bb.width * size.width, height: bb.height * size.height)
+        var regions = names.map { FaceRegion(name: $0.0, points: mapper.map($0.1)) }.filter { !$0.points.isEmpty }
+        if let modern {
+            let fromModern = names.map { FaceRegion(name: $0.0, points: modern[$0.0] ?? []) }.filter { !$0.points.isEmpty }
+            let modernOK = plausible(fromModern.flatMap(\.points), in: rect)
+            if modernOK && !plausible(regions.flatMap(\.points), in: rect) || modernOK && mapper.fit != nil {
+                regions = fromModern
+            }
+        }
         var r = FaceMapResult(faceCount: count, imageSize: size, faceRect: rect, regions: regions,
                               roll: deg(face.roll), yaw: deg(face.yaw), pitch: deg(face.pitch), quality: quality,
                               balance: [], proportions: [], parts: [:], findings: [], brows: "medium", browsUneven: false, skin: [])
@@ -467,11 +502,11 @@ enum Mesh {
                     out.append(CGPoint(x: (p[i].x + p[i + 1].x) / 2, y: (p[i].y + p[i + 1].y) / 2))
                 }
             }
-            // A ring a little outside the region, so the mesh covers the skin around it.
-            if p.count > 2 {
+            // A ring a little outside small regions (brows, eyes, nose, lips), so the mesh covers the skin around them.
+            if p.count > 2, !["contour", "median"].contains(reg.name) {
                 let cx = p.map(\.x).reduce(0, +) / CGFloat(p.count), cy = p.map(\.y).reduce(0, +) / CGFloat(p.count)
                 for (i, q) in p.enumerated() where i % 2 == 0 {
-                    out.append(CGPoint(x: cx + (q.x - cx) * 1.35, y: cy + (q.y - cy) * 1.6))
+                    out.append(CGPoint(x: cx + (q.x - cx) * 1.25, y: cy + (q.y - cy) * 1.45))
                 }
             }
         }

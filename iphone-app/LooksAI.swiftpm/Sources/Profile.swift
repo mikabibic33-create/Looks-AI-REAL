@@ -210,7 +210,10 @@ struct SettingsView: View {
             Card(padding: 0) {
                 VStack(spacing: 0) {
                     Button {
-                        withAnimation { store.today.quests = [] }
+                        withAnimation {
+                            store.today.quests = []; store.today.meals = []
+                            store.today.caloriesEaten = 0; store.today.proteinG = 0
+                        }
                         Haptics.tap()
                     } label: {
                         RowItem(icon: "arrow.uturn.backward", title: "Untick today's quests and meals", chevron: false).padding(12)

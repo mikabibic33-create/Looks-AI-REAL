@@ -40,6 +40,7 @@ struct DayLog: Codable, Equatable {
     static var demo: DayLog {
         var d = DayLog()
         d.waterMl = 1250; d.caloriesEaten = 1130; d.proteinG = 68
+        d.quests = ["Stand tall", "Morning skin routine", "Posture check"]
         d.meals = [MealEntry(name: "Oats with blueberries", time: "8:10 AM", kcal: 380, protein: 22),
                    MealEntry(name: "Burrito bowl", time: "12:40 PM", kcal: 750, protein: 38)]
         return d
@@ -172,6 +173,13 @@ final class AppStore {
     /// Days this week with at least one quest in an area.
     func weekDays(area: String) -> Int { week { Double(($0.areas?[area] ?? 0) > 0 ? 1 : 0) }.reduce(0, +).asInt }
     var weekXP: Int { weekQuests * 10 }
+    /// Days in a row, up to today, that hit the water goal (today counts once it is reached).
+    func waterStreak(goal: Int) -> Int {
+        var n = today.waterMl >= goal ? 1 : 0
+        var d = 1
+        while let h = history[DayKey.daysAgo(d)], h.waterMl >= goal { n += 1; d += 1 }
+        return n
+    }
     var weekMeals: Int { week { Double($0.meals) }.reduce(0, +).asInt }
     var weekQuests: Int { week { Double($0.quests) }.reduce(0, +).asInt }
 

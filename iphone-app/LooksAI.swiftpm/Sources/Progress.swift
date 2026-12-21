@@ -11,7 +11,7 @@ struct ProgressTabView: View {
         Screen {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("WEEK 1 OF 6 · \(PlanDates.range(PlanDates.day(-3), PlanDates.day(3)).uppercased())")
+                    Text("THIS WEEK · \(PlanDates.range(PlanDates.day(-6), PlanDates.day(0)).uppercased())")
                         .font(.inter(12, .semibold)).foregroundStyle(p.secondary)
                     Text("Progress").font(.screenTitle).foregroundStyle(p.text)
                 }
@@ -48,9 +48,17 @@ struct ProgressTabView: View {
             SectionHeader(title: "Wins this week")
             Card(padding: 0) {
                 VStack(spacing: 0) {
-                    win("Lights out by 11, two nights in a row", "Tue"); HairLine()
-                    win("Made overnight oats twice", "Mon"); HairLine()
-                    win("Morning skin routine, 3 of 3 days", "Tue")
+                    let done = Array(store.today.quests.sorted().prefix(3))
+                    if done.isEmpty {
+                        Text("Tick a quest on Today and your wins show up here.")
+                            .font(.inter(13)).foregroundStyle(p.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                    } else {
+                        ForEach(done.indices, id: \.self) { i in
+                            win(done[i], "Today")
+                            if i < done.count - 1 { HairLine() }
+                        }
+                    }
                 }
             }
             .stagger(2)

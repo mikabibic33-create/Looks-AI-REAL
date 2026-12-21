@@ -17,6 +17,15 @@ enum PlanDates {
         return sameMonth ? "\(short(a))–\(dayNum(b))" : "\(short(a)) – \(short(b))"
     }
     /// Gym days: Mon, Wed and Fri by default.
+    static func gymText(_ days: Int) -> String {
+        switch days {
+        case ..<3: return "Mon & Thu"
+        case 3: return "Mon, Wed & Fri"
+        case 4: return "Mon, Tue, Thu & Fri"
+        default: return "Mon to Fri"
+        }
+    }
+
     static func isGymDay(_ d: Date, days: Int) -> Bool {
         let wd = cal.component(.weekday, from: d) // 1 = Sunday
         switch days {
@@ -375,12 +384,7 @@ struct PlanReadyView: View {
     }
 
     private var gymText: String {
-        switch store.profile.trainDays {
-        case ..<3: return "Mon & Thu"
-        case 3: return "Mon, Wed & Fri"
-        case 4: return "Mon, Tue, Thu & Fri"
-        default: return "Mon to Fri"
-        }
+        PlanDates.gymText(store.profile.trainDays)
     }
 }
 
@@ -880,9 +884,9 @@ struct YourPlanView: View {
     @Environment(\.palette) private var p
     @Environment(AppStore.self) private var store
     let nav: OnbNav
-    @State private var selected = 2
+    @State private var selected = 0
     private let parts: [(String, String, String, String)] = [
-        ("sun.max", "Morning", "Skin, breakfast & posture", "4 / 4"),
+        ("sun.max", "Morning", "Skin, breakfast & posture", "0 / 4"),
         ("clock", "Afternoon", "Posture & confidence", "0 / 2"),
         ("moon", "Evening", "Skincare & wind-down", "0 / 3")
     ]
@@ -918,7 +922,7 @@ struct YourPlanView: View {
                         WeekStrip(selected: selected, gymDays: store.profile.trainDays)
                         HStack(spacing: 6) {
                             Image(systemName: "dumbbell").font(.system(size: 11))
-                            Text("Gym on Mon, Wed and Fri").font(.inter(11))
+                            Text("Gym on \(PlanDates.gymText(store.profile.trainDays))").font(.inter(11))
                         }.foregroundStyle(p.text)
                     }
                     .padding(14)
@@ -928,7 +932,7 @@ struct YourPlanView: View {
                     HStack {
                         Text("\(PlanDates.weekdayLong(PlanDates.day(selected)))’s quests").font(.inter(15, .semibold)).foregroundStyle(p.text)
                         Spacer()
-                        Text("4 of 9 done").font(.small).foregroundStyle(p.secondary)
+                        Text("Starts today").font(.small).foregroundStyle(p.secondary)
                     }
                     VStack(spacing: 0) {
                         ForEach(parts.indices, id: \.self) { i in

@@ -223,7 +223,7 @@ struct WaterTrackerView: View {
             HStack {
                 IconCircleButton(systemName: "chevron.left") { dismissAction() }
                 Spacer()
-                Pill(text: "4-day water streak", icon: "drop.fill")
+                Pill(text: store.waterStreak(goal: store.waterTargetMl) > 0 ? "\(store.waterStreak(goal: store.waterTargetMl))-day water streak" : "Goal \(litresText(store.waterTargetMl))", icon: "drop.fill")
             }
             .padding(.top, 6)
             Text("Water").font(.screenTitle).foregroundStyle(p.text)
@@ -312,7 +312,11 @@ struct WeekBars: View {
     var values: [Double]
     var color: Color? = nil
     @State private var shown = false
-    private let days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    /// The last seven days, ending today, to match AppStore.week.
+    private var days: [String] {
+        let f = DateFormatter(); f.dateFormat = "EEE"
+        return (0..<7).reversed().map { f.string(from: Calendar.current.date(byAdding: .day, value: -$0, to: Date()) ?? Date()) }
+    }
     var body: some View {
         HStack(alignment: .bottom, spacing: 10) {
             ForEach(values.indices, id: \.self) { i in

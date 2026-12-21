@@ -307,7 +307,8 @@ struct GlowUpScreen: View {
     /// Rows for "What to work on": from the face map and photo check when there is one, else the samples.
     private var rows: [(String, String, String, String)] {
         let mine = agent.workOn
-        guard !mine.isEmpty else { return areas }
+        guard agent.hasMap else { return areas }
+        if mine.isEmpty { return [("checkmark.seal", "Nothing stood out", "Keep up your daily quests; your Sunday photo shows what changes.", "Today")] }
         return mine.map { r in
             let week = r.quest.flatMap { q in Catalog.quests.first { $0.id == q } }.map { _ in "In Today" } ?? "Tip"
             return (r.icon, r.title, r.seen, week)

@@ -260,6 +260,7 @@ struct BuildingPlanView: View {
     @Environment(\.palette) private var p
     let nav: OnbNav
     @State private var progress = 0.0
+    @State private var shown = 0
     @State private var done = 0
     private let rows: [(String, String, String)] = [
         ("moon", "Sleep", "Wind down at 10:30 pm"),
@@ -290,14 +291,14 @@ struct BuildingPlanView: View {
                     .rotationEffect(.degrees(360 * progress))
                 VStack(spacing: 6) {
                     GloHead(size: 46)
-                    Text("\(Int(progress * 100))%").font(.inter(20, .bold)).foregroundStyle(p.text)
-                        .contentTransition(.numericText(value: progress))
+                    Text("\(shown)%").font(.inter(20, .bold)).foregroundStyle(p.text)
+                        .contentTransition(.numericText(value: Double(shown)))
                 }
             }
             .frame(maxWidth: .infinity)
             .padding(.top, 26)
 
-            Text(progress < 1 ? "Reading your answers..." : "All set")
+            Text(shown < 100 ? "Reading your answers..." : "All set")
                 .font(.inter(14, .semibold)).foregroundStyle(p.accentText)
                 .frame(maxWidth: .infinity).padding(.top, 14)
                 .contentTransition(.opacity)
@@ -329,6 +330,16 @@ struct BuildingPlanView: View {
         }
         .onAppear {
             withAnimation(.easeInOut(duration: 4.2)) { progress = 1 }
+            Task { @MainActor in
+                // The number climbs with the ring, easing in and out like it.
+                for step in 1...100 {
+                    let x = Double(step) / 100
+                    let eased = x < 0.5 ? 2 * x * x : 1 - pow(-2 * x + 2, 2) / 2
+                    try? await Task.sleep(nanoseconds: UInt64(4.2 / 100 * 1_000_000_000))
+                    withAnimation(.snappy(duration: 0.12)) { shown = Int((eased * 100).rounded()) }
+                }
+                shown = 100
+            }
             for i in 1...4 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0 * Double(i)) {
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { done = i }
@@ -752,27 +763,43 @@ struct StreakView: View {
 struct Flame: View {
     @Environment(\.palette) private var p
     var body: some View {
-        Canvas { ctx, size in
-            let w = size.width, h = size.height
-            func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x / 100 * w, y: y / 110 * h) }
-            var outer = Path()
-            outer.move(to: pt(50, 4))
-            outer.addCurve(to: pt(82, 62), control1: pt(58, 22), control2: pt(80, 34))
-            outer.addCurve(to: pt(50, 106), control1: pt(84, 88), control2: pt(68, 106))
-            outer.addCurve(to: pt(18, 62), control1: pt(32, 106), control2: pt(16, 88))
-            outer.addCurve(to: pt(34, 26), control1: pt(19, 46), control2: pt(28, 36))
-            outer.addCurve(to: pt(46, 46), control1: pt(36, 38), control2: pt(40, 44))
-            outer.addCurve(to: pt(50, 4), control1: pt(44, 30), control2: pt(44, 18))
-            outer.closeSubpath()
-            ctx.fill(outer, with: .linearGradient(Gradient(colors: [Color(hex: 0xC8EE7A), Color(hex: 0x8ACB2E)]),
-                                                  startPoint: pt(50, 0), endPoint: pt(50, 110)))
-            var inner = Path()
-            inner.move(to: pt(50, 56))
-            inner.addCurve(to: pt(64, 84), control1: pt(56, 66), control2: pt(64, 72))
-            inner.addCurve(to: pt(50, 101), control1: pt(64, 95), control2: pt(58, 101))
-            inner.addCurve(to: pt(36, 84), control1: pt(42, 101), control2: pt(36, 95))
-            inner.addCurve(to: pt(50, 56), control1: pt(36, 74), control2: pt(44, 68))
-            ctx.fill(inner, with: .color(p.background))
+        TimelineView(.animation) { tl in
+            let t = tl.date.timeIntervalSinceReferenceDate
+            Canvas { ctx, size in
+                let w = size.width, h = size.height
+                // The tip sways and the sides breathe, so the flame looks alive.
+                let sway = CGFloat(sin(t * 5.3) * 3 + sin(t * 8.9) * 1.5)
+                let breathe = CGFloat(sin(t * 7.1) * 1.8)
+                func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x / 100 * w, y: y / 110 * h) }
+                var outer = Path()
+                outer.move(to: pt(50 + sway, 4 - breathe))
+                outer.addCurve(to: pt(82 + breathe * 0.4, 62), control1: pt(58 + sway * 0.6, 22), control2: pt(80, 34))
+                outer.addCurve(to: pt(50, 106), control1: pt(84, 88), control2: pt(68, 106))
+                outer.addCurve(to: pt(18 - breathe * 0.4, 62), control1: pt(32, 106), control2: pt(16, 88))
+                outer.addCurve(to: pt(34 + sway * 0.3, 26), control1: pt(19, 46), control2: pt(28, 36))
+                outer.addCurve(to: pt(46, 46), control1: pt(36, 38), control2: pt(40, 44))
+                outer.addCurve(to: pt(50 + sway, 4 - breathe), control1: pt(44, 30), control2: pt(44 + sway * 0.5, 18))
+                outer.closeSubpath()
+                ctx.fill(outer, with: .linearGradient(Gradient(colors: [Color(hex: 0xC8EE7A), Color(hex: 0x8ACB2E)]),
+                                                      startPoint: pt(50, 0), endPoint: pt(50, 110)))
+                var inner = Path()
+                inner.move(to: pt(50 + sway * 0.5, 56 - breathe))
+                inner.addCurve(to: pt(64, 84), control1: pt(56, 66), control2: pt(64, 72))
+                inner.addCurve(to: pt(50, 101), control1: pt(64, 95), control2: pt(58, 101))
+                inner.addCurve(to: pt(36, 84), control1: pt(42, 101), control2: pt(36, 95))
+                inner.addCurve(to: pt(50 + sway * 0.5, 56 - breathe), control1: pt(36, 74), control2: pt(44, 68))
+                ctx.fill(inner, with: .color(p.background))
+                // Sparks rising off the tip
+                for i in 0..<6 {
+                    let phase = (t * 0.9 + Double(i) / 6).truncatingRemainder(dividingBy: 1)
+                    let x = 50 + (i % 2 == 0 ? 1 : -1) * (26 + CGFloat(sin(Double(i) * 2.1 + t * 2)) * 6)
+                    let y = 50 - CGFloat(phase) * 46
+                    let r = CGFloat(2.4 * (1 - phase))
+                    let c = pt(x, y)
+                    ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)),
+                             with: .color(Color(hex: 0xCEF668).opacity(1 - phase)))
+                }
+            }
         }
         .shadow(color: Color(hex: 0x9ED634).opacity(0.45), radius: 24, y: 8)
     }

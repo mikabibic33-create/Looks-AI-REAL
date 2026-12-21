@@ -373,6 +373,7 @@ struct AnalysingView: View {
     @Environment(\.palette) private var p
     let nav: OnbNav
     @State private var progress = 0.0
+    @State private var shown = 0
     @State private var done = 0
     @State private var sweep = false
     private let steps = [("Checking light and angle", "Your photo looks clear"),
@@ -394,8 +395,8 @@ struct AnalysingView: View {
             HStack(alignment: .lastTextBaseline) {
                 Text("Building\nyour plan").font(.inter(26, .bold)).foregroundStyle(p.text)
                 Spacer()
-                Text("\(Int(progress * 100))%").font(.inter(40, .bold)).foregroundStyle(p.text)
-                    .contentTransition(.numericText(value: progress))
+                Text("\(shown)%").font(.inter(40, .bold)).foregroundStyle(p.text)
+                    .contentTransition(.numericText(value: Double(shown)))
             }.padding(.horizontal, 30)
             Bar(progress: progress, height: 6).padding(.horizontal, 30)
             Text("This takes about 20 seconds.").font(.small).foregroundStyle(p.secondary)
@@ -419,6 +420,16 @@ struct AnalysingView: View {
         .onAppear {
             withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { sweep = true }
             withAnimation(.easeInOut(duration: 4.5)) { progress = 1 }
+            Task { @MainActor in
+                // The number climbs with the ring, easing in and out like it.
+                for step in 1...100 {
+                    let x = Double(step) / 100
+                    let eased = x < 0.5 ? 2 * x * x : 1 - pow(-2 * x + 2, 2) / 2
+                    try? await Task.sleep(nanoseconds: UInt64(4.5 / 100 * 1_000_000_000))
+                    withAnimation(.snappy(duration: 0.12)) { shown = Int((eased * 100).rounded()) }
+                }
+                shown = 100
+            }
             for i in 1...3 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.4 * Double(i)) {
                     withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { done = i }

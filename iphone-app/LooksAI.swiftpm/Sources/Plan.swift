@@ -606,7 +606,7 @@ struct FirstQuestView: View {
                     .disabled(level < 0.9 || drunk)
                 TextLinkButton(title: "Do it later") { nav.jump(.morningTip) }
             }
-            .padding(.horizontal, 20).padding(.bottom, 12)
+            .padding(.bottom, 12)
         }
         .padding(.horizontal, 20)
         .onAppear {
@@ -648,7 +648,7 @@ struct WaterGlass: View {
                 ctx.fill(glass, with: .linearGradient(Gradient(colors: [.white.opacity(0.55), .white.opacity(0.15), .white.opacity(0.45)]),
                                                      startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: w, y: 0)))
                 // Water
-                let fill: CGFloat = CGFloat(level)
+                let fill: CGFloat = CGFloat(level) * 0.87
                 let y: CGFloat = bot - (bot - top - 10) * fill
                 let amp: CGFloat = (level > 0.02 && level < 0.99) ? 5 : 2
                 var wave = Path()
@@ -661,7 +661,7 @@ struct WaterGlass: View {
                 wave.addLine(to: CGPoint(x: w, y: h)); wave.addLine(to: CGPoint(x: 0, y: h)); wave.closeSubpath()
                 ctx.drawLayer { l in
                     l.clip(to: glass)
-                    l.fill(wave, with: .linearGradient(Gradient(colors: [Color(hex: 0x9FE7E0), Color(hex: 0x3FB7A8)]),
+                    l.fill(wave, with: .linearGradient(Gradient(colors: [Color(hex: 0xD4F7F2), Color(hex: 0x7FDCD4)]),
                                                        startPoint: CGPoint(x: 0, y: y), endPoint: CGPoint(x: 0, y: bot)))
                     if level > 0.1 {
                         for i in 0..<4 {
@@ -672,7 +672,16 @@ struct WaterGlass: View {
                         }
                     }
                 }
+                // Heavy glass base and rim, like the Figma tumbler
+                ctx.drawLayer { l in
+                    l.clip(to: glass)
+                    l.fill(Path(CGRect(x: 0, y: bot - 18, width: w, height: 18)),
+                           with: .linearGradient(Gradient(colors: [.white.opacity(0.35), .white.opacity(0.85)]),
+                                                 startPoint: CGPoint(x: 0, y: bot - 18), endPoint: CGPoint(x: 0, y: bot)))
+                }
                 ctx.stroke(glass, with: .color(Color(hex: 0x9FB7B2).opacity(0.8)), lineWidth: 2.5)
+                ctx.stroke(Path(ellipseIn: CGRect(x: w * 0.06, y: top - 6, width: w * 0.88, height: 12)),
+                           with: .color(.white.opacity(0.95)), lineWidth: 2)
                 // Shine
                 var shine = Path()
                 shine.move(to: CGPoint(x: w * 0.17, y: top + 16))
@@ -718,7 +727,7 @@ struct StreakView: View {
             Text("First quest done before paying a cent.").font(.body15).foregroundStyle(p.secondary).padding(.top, 6)
             Pill(text: "+10 XP", icon: "bolt").padding(.top, 12)
 
-            Card(padding: 14, radius: 18) {
+            VStack {
                 HStack(spacing: 0) {
                     ForEach(0..<7, id: \.self) { i in
                         let d = PlanDates.day(i)
@@ -737,19 +746,24 @@ struct StreakView: View {
                     }
                 }
             }
-            .padding(.top, 18)
+            .padding(.vertical, 16).padding(.horizontal, 8)
+            .background(UnevenRoundedRectangle(cornerRadii: RectangleCornerRadii(topLeading: 3, bottomLeading: 3, bottomTrailing: 3, topTrailing: 26), style: .continuous).fill(p.chip))
+            .padding(.top, 22)
 
-            Card(padding: 14, radius: 18) {
+            VStack(spacing: 0) {
+                HairLine()
                 HStack(spacing: 12) {
-                    Image(systemName: "snowflake").font(.system(size: 18, weight: .semibold)).foregroundStyle(p.deep)
+                    Image(systemName: "snowflake").font(.system(size: 22, weight: .regular)).foregroundStyle(p.isDark ? p.accent : p.deep)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("1 streak freeze a week.").font(.inter(13, .semibold)).foregroundStyle(p.text)
                         Text("Miss a day, keep your streak.").font(.inter(12)).foregroundStyle(p.secondary)
                     }
                     Spacer()
                 }
+                .padding(.vertical, 16)
+                HairLine()
             }
-            .padding(.top, 10)
+            .padding(.top, 14)
             Spacer()
             PrimaryButton(title: "Keep it going", style: .reward, action: nav.next).padding(.bottom, 12)
         }
@@ -826,15 +840,15 @@ struct MorningTipView: View {
                 .foregroundStyle(p.text).padding(.top, 30)
             Text("One short tip and today’s quests.\nNothing else.").font(.body15).multilineTextAlignment(.center)
                 .foregroundStyle(p.secondary).padding(.top, 10)
-            Card(padding: 14, radius: 18) {
-                HStack {
-                    Image(systemName: "clock").foregroundStyle(p.text)
-                    Text("Reminder time").font(.inter(14, .semibold)).foregroundStyle(p.text)
-                    Spacer()
-                    DatePicker("", selection: $time, displayedComponents: .hourAndMinute)
-                        .labelsHidden()
-                }
+            HStack {
+                Image(systemName: "clock").font(.system(size: 18)).foregroundStyle(p.isDark ? p.accent : p.deep)
+                Text("Reminder time").font(.inter(15, .semibold)).foregroundStyle(p.isDark ? p.text : p.deep)
+                Spacer()
+                DatePicker("", selection: $time, displayedComponents: .hourAndMinute)
+                    .labelsHidden()
             }
+            .padding(.horizontal, 14).frame(height: 78)
+            .background(UnevenRoundedRectangle(cornerRadii: RectangleCornerRadii(topLeading: 3, bottomLeading: 3, bottomTrailing: 3, topTrailing: 24), style: .continuous).fill(p.chip))
             .padding(.top, 28)
             Spacer()
             VStack(spacing: 12) {

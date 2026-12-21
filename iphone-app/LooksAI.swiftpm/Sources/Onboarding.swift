@@ -590,7 +590,7 @@ struct TrainView: View {
                     Text("What will you train?").font(.screenTitle).foregroundStyle(p.text).stagger(0)
                     Text("Tap a muscle group to add short workouts.").font(.body15).foregroundStyle(p.secondary).stagger(1)
                     BodyFigure(selected: store.profile.trainGroups, onTap: toggle)
-                        .frame(height: 158).padding(.vertical, 4).stagger(2)
+                        .frame(height: 214).padding(.vertical, 2).stagger(2)
                     // Two rows of four with Figma's column widths (69, 95, 88, 78).
                     GeometryReader { geo in
                         let widths: [CGFloat] = [69, 95, 88, 78].map { ($0 / 330) * (geo.size.width - 15) }

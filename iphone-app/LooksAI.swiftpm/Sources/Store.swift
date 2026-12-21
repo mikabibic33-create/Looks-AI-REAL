@@ -11,7 +11,7 @@ struct Profile: Codable, Equatable {
     var activity = "Active"
     var goals: Set<String> = ["Sleep", "Skin", "Food"]
     var looksAreas: Set<String> = ["Jaw & face", "Skin", "Hair"]
-    var trainGroups: Set<String> = ["Neck", "Shoulders"]
+    var trainGroups: Set<String> = ["Chest", "Shoulders", "Back", "Neck"]
     var trainWhere = "Gym"
     var trainDays = 3
     var wake = "7:00 AM"
@@ -25,7 +25,11 @@ struct Profile: Codable, Equatable {
     var tipsOn: Bool? = true
     var trialStart: Date? = nil
 
-    enum Audience: String, Codable { case men = "Men", women = "Women" }
+    enum Audience: String, Codable {
+        case men = "Men", women = "Women"
+        /// What the tile says: one person, as the owner asked.
+        var label: String { self == .men ? "Man" : "Woman" }
+    }
     enum Plan: String, Codable { case none, trial, yearly, monthly }
 }
 

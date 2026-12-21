@@ -536,7 +536,7 @@ struct GlowUpView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Your glow-up").font(.screenTitle).foregroundStyle(p.text)
-                    Segmented(options: ["This week", "Glow-up", "Photos"], selection: .constant(1))
+                    Segmented(options: ["This week", "Glow-up", "Photos"], selection: .constant(1), pill: true)
                     BeforeAfter(split: $split, height: 300)
                     Card(padding: 12) {
                         VStack(alignment: .leading, spacing: 10) {

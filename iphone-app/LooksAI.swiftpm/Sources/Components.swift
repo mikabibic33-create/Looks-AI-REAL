@@ -422,6 +422,9 @@ enum Haptics {
     static func tap() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
+    static func tick() {
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
     static func success() {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }

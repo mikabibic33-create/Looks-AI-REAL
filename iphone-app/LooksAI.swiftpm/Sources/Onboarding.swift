@@ -9,11 +9,7 @@ struct WelcomeView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "leaf.fill").foregroundStyle(p.onDeep)
-                    .frame(width: 30, height: 30).background(RoundedRectangle(cornerRadius: 9).fill(p.deep))
-                Text("Looks AI").font(.inter(18, .bold)).foregroundStyle(p.text)
-            }
+            GlowWordmark(height: 28)
             .frame(maxWidth: .infinity)
             .padding(.top, 10)
 
@@ -77,11 +73,19 @@ struct AboutYouView: View {
 
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Birth year").font(.small).foregroundStyle(p.secondary)
-                        Picker("Birth year", selection: $store.profile.birthYear) {
-                            ForEach((1960...(Calendar.current.component(.year, from: Date()) - 12)).reversed(), id: \.self) { Text(String($0)).tag($0) }
+                        Menu {
+                            Picker("Birth year", selection: $store.profile.birthYear) {
+                                ForEach((1960...(Calendar.current.component(.year, from: Date()) - 12)).reversed(), id: \.self) { Text(String($0)).tag($0) }
+                            }
+                        } label: {
+                            HStack {
+                                Text(String(store.profile.birthYear)).font(.inter(18, .medium)).foregroundStyle(p.text)
+                                    .contentTransition(.numericText())
+                                Spacer()
+                                Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(p.secondary)
+                            }
+                            .contentShape(Rectangle())
                         }
-                        .pickerStyle(.menu)
-                        .tint(p.text)
                         .onChange(of: store.profile.birthYear) { _, y in
                             store.profile.teenMode = (Calendar.current.component(.year, from: Date()) - y) < 18
                         }
@@ -113,11 +117,12 @@ struct AboutYouView: View {
             VStack(spacing: 0) {
                 PhotoTile(image: image, symbol: "person.fill", radius: 0).frame(height: 110)
                 HStack {
-                    Text(a.rawValue).font(.inter(14, .semibold)).foregroundStyle(p.text)
+                    Text(a.label).font(.inter(14, .semibold)).foregroundStyle(selected && !p.isDark ? p.deep : p.text)
                     Spacer()
                     CheckCircle(done: selected, size: 20)
                 }
                 .padding(10)
+                .background(selected ? p.chip : .clear)
             }
             .background(p.card)
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -143,7 +148,7 @@ struct YourBodyView: View {
         VStack(spacing: 0) {
             OnbHeader(nav: nav, index: 1)
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Your body.").font(.screenTitle).foregroundStyle(p.text)
                         Text("Height and weight set your food and water targets.").font(.body15).foregroundStyle(p.secondary)
@@ -151,24 +156,51 @@ struct YourBodyView: View {
                     HStack {
                         Text("Units").font(.row).foregroundStyle(p.text)
                         Spacer()
-                        Segmented(options: ["cm · kg", "ft · in"], selection: Binding(
-                            get: { metric ? 0 : 1 }, set: { metric = $0 == 0 }))
-                            .frame(width: 150)
+                        Segmented(options: ["cm · kg", "ft · lb"], selection: Binding(
+                            get: { metric ? 0 : 1 }, set: { metric = $0 == 0 }), compact: true)
+                            .frame(width: 140)
                     }.stagger(1)
-                    MeasureRow(title: "Height", value: $store.profile.heightCm, unit: metric ? "cm" : "in", range: 140...210).stagger(2)
-                    MeasureRow(title: "Weight", value: $store.profile.weightKg, unit: metric ? "kg" : "lb", range: 40...150).stagger(3)
+                    HairLine()
+                    if metric {
+                        MeasureRow(title: "Height", value: $store.profile.heightCm, unit: "cm", range: 140...215, labelEvery: 10)
+                            .stagger(2)
+                        MeasureRow(title: "Weight", value: $store.profile.weightKg, unit: "kg", range: 40...160, labelEvery: 10)
+                            .stagger(3)
+                    } else {
+                        MeasureRow(title: "Height", value: Binding(
+                            get: { Int((Double(store.profile.heightCm) / 2.54).rounded()) },
+                            set: { store.profile.heightCm = Int((Double($0) * 2.54).rounded()) }),
+                                   unit: "", range: 55...85, labelEvery: 12,
+                                   display: { "\($0 / 12)′\($0 % 12)″" }, tickLabel: { "\($0 / 12) ft" })
+                        MeasureRow(title: "Weight", value: Binding(
+                            get: { Int((Double(store.profile.weightKg) * 2.20462).rounded()) },
+                            set: { store.profile.weightKg = Int((Double($0) / 2.20462).rounded()) }),
+                                   unit: "lb", range: 88...350, labelEvery: 10)
+                    }
+                    HairLine()
                     Text("How active are you?").font(.row).foregroundStyle(p.text)
                     Segmented(options: levels, selection: Binding(
                         get: { levels.firstIndex(of: store.profile.activity) ?? 2 },
                         set: { store.profile.activity = levels[$0] })).stagger(4)
-                    Text("You train or walk 3–4 days a week.").font(.small).foregroundStyle(p.secondary)
+                    Text(activityNote).font(.small).foregroundStyle(p.secondary)
+                        .contentTransition(.opacity)
                 }
                 .padding(20)
+                .animation(.snappy, value: metric)
             }
         }
         .safeAreaInset(edge: .bottom) {
             OnbFooter(title: "Continue", link: "Skip for now", note: "General guidance, not medical advice",
                       action: nav.next, linkAction: nav.next)
+        }
+    }
+
+    private var activityNote: String {
+        switch store.profile.activity {
+        case "Low": return "Mostly sitting, little walking."
+        case "Some": return "You walk most days or train once or twice a week."
+        case "Very": return "You train or play sport 5 or more days a week."
+        default: return "You train or walk 3–4 days a week."
         }
     }
 }
@@ -177,6 +209,9 @@ struct Segmented: View {
     @Environment(\.palette) private var p
     let options: [String]
     @Binding var selection: Int
+    var compact = false
+    /// The older capsule look, used outside onboarding.
+    var pill = false
     @Namespace private var ns
 
     var body: some View {
@@ -187,77 +222,122 @@ struct Segmented: View {
                     Haptics.tap()
                 } label: {
                     Text(options[i])
-                        .font(.inter(13, .semibold))
-                        .foregroundStyle(selection == i ? (p.isDark ? p.onAccent : .white) : p.text)
-                        .frame(maxWidth: .infinity).frame(height: 34)
+                        .font(.inter(compact ? 12 : 13, .semibold))
+                        .foregroundStyle(selection == i ? (p.isDark ? p.onAccent : .white) : (pill ? p.text : p.secondary))
+                        .frame(maxWidth: .infinity).frame(height: compact ? 28 : 34)
                         .background {
                             if selection == i {
-                                Capsule().fill(p.deep).matchedGeometryEffect(id: "seg", in: ns)
+                                RoundedRectangle(cornerRadius: pill ? 17 : (compact ? 7 : 9), style: .continuous)
+                                    .fill(pill ? p.deep : (p.isDark ? p.accent : p.deep))
+                                    .matchedGeometryEffect(id: "seg", in: ns)
                             }
                         }
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(4)
-        .background(Capsule().fill(p.card))
-        .overlay(Capsule().stroke(p.cardStroke, lineWidth: 1))
+        .padding(pill ? 4 : 3)
+        .background(RoundedRectangle(cornerRadius: pill ? 21 : (compact ? 9 : 11), style: .continuous)
+            .fill(pill ? p.card : (p.isDark ? p.card : p.track.opacity(0.7))))
+        .overlay(RoundedRectangle(cornerRadius: pill ? 21 : (compact ? 9 : 11), style: .continuous)
+            .stroke(pill ? p.cardStroke : .clear, lineWidth: 1))
     }
 }
 
+/// Height or weight: the big number, minus and plus, and a ruler you drag.
 struct MeasureRow: View {
     @Environment(\.palette) private var p
     let title: String
     @Binding var value: Int
     let unit: String
     let range: ClosedRange<Int>
+    var labelEvery = 10
+    var display: (Int) -> String = { "\($0)" }
+    var tickLabel: (Int) -> String = { "\($0)" }
 
     var body: some View {
-        VStack(spacing: 10) {
-            HStack {
-                Text(title).font(.row).foregroundStyle(p.text)
+        VStack(spacing: 8) {
+            HStack(alignment: .center) {
+                Text(title).font(.row).foregroundStyle(p.text).frame(width: 64, alignment: .leading)
                 Spacer()
-                Text("\(value)").font(.inter(30, .bold)).foregroundStyle(p.text)
-                    .contentTransition(.numericText(value: Double(value)))
-                Text(unit).font(.small).foregroundStyle(p.secondary)
-                Spacer().frame(width: 12)
-                stepper("minus") { if value > range.lowerBound { value -= 1 } }
-                stepper("plus") { if value < range.upperBound { value += 1 } }
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(display(value)).font(.inter(30, .bold)).foregroundStyle(p.text)
+                        .monospacedDigit()
+                        .contentTransition(.numericText(value: Double(value)))
+                    if !unit.isEmpty { Text(unit).font(.inter(12, .medium)).foregroundStyle(p.secondary) }
+                }
+                Spacer()
+                HStack(spacing: 8) {
+                    stepper("minus") { if value > range.lowerBound { value -= 1 } }
+                    stepper("plus") { if value < range.upperBound { value += 1 } }
+                }
             }
-            Ruler(value: value)
+            ScrollRuler(value: $value, range: range, labelEvery: labelEvery, label: tickLabel)
         }
         .animation(.snappy, value: value)
     }
 
     private func stepper(_ icon: String, _ act: @escaping () -> Void) -> some View {
-        Button { act(); Haptics.tap() } label: {
-            Image(systemName: icon).font(.system(size: 13, weight: .bold)).foregroundStyle(p.text)
-                .frame(width: 32, height: 32).overlay(Circle().stroke(p.cardStroke, lineWidth: 1))
+        Button { act(); Haptics.tick() } label: {
+            Image(systemName: icon).font(.system(size: 12, weight: .bold)).foregroundStyle(p.text)
+                .frame(width: 30, height: 30).overlay(Circle().stroke(p.cardStroke, lineWidth: 1.2))
+                .contentShape(Circle())
         }.buttonStyle(PressStyle())
     }
 }
 
-struct Ruler: View {
+/// A ruler that scrolls sideways and snaps to each mark; the centre mark is the value.
+struct ScrollRuler: View {
     @Environment(\.palette) private var p
-    let value: Int
+    @Binding var value: Int
+    let range: ClosedRange<Int>
+    var labelEvery = 10
+    var label: (Int) -> String = { "\($0)" }
+    @State private var pos: Int?
+    private let gap: CGFloat = 9
+
     var body: some View {
         GeometryReader { geo in
-            let mid = geo.size.width / 2
-            ZStack(alignment: .topLeading) {
-                ForEach(-30...30, id: \.self) { i in
-                    let v = value + i
-                    Rectangle().fill(i == 0 ? p.deep : p.secondary.opacity(0.4))
-                        .frame(width: i == 0 ? 2 : 1, height: v % 10 == 0 ? 22 : (v % 5 == 0 ? 16 : 10))
-                        .offset(x: mid + CGFloat(i) * 8)
-                    if v % 10 == 0 && i != 0 {
-                        Text("\(v)").font(.inter(10)).foregroundStyle(p.secondary)
-                            .offset(x: mid + CGFloat(i) * 8 - 9, y: 26)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 0) {
+                    ForEach(Array(range), id: \.self) { v in
+                        let major = v % labelEvery == 0
+                        let mid = !major && labelEvery % 2 == 0 && v % (labelEvery / 2) == 0
+                        VStack(spacing: 5) {
+                            Rectangle().fill(major ? p.text.opacity(0.55) : p.secondary.opacity(0.45))
+                                .frame(width: 1, height: major ? 16 : (mid ? 11 : 7))
+                            Text(major ? label(v) : " ")
+                                .font(.inter(10, v == value ? .bold : .regular))
+                                .foregroundStyle(v == value ? p.text : p.secondary)
+                                .fixedSize()
+                        }
+                        .frame(width: gap, height: 40, alignment: .top)
+                        .id(v)
                     }
                 }
+                .scrollTargetLayout()
             }
+            .contentMargins(.horizontal, max(0, geo.size.width / 2 - gap / 2), for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $pos, anchor: .center)
+            .overlay(alignment: .top) {
+                VStack(spacing: 0) {
+                    Circle().fill(Color(hex: 0xF07D5A)).frame(width: 6, height: 6)
+                    Rectangle().fill(p.isDark ? p.accent : p.deep).frame(width: 2, height: 18)
+                }
+                .offset(y: -5)
+                .allowsHitTesting(false)
+            }
+            .mask(LinearGradient(colors: [.clear, .black, .black, .clear], startPoint: .leading, endPoint: .trailing))
         }
-        .frame(height: 40)
-        .clipped()
+        .frame(height: 42)
+        .onAppear { pos = value }
+        .onChange(of: pos) { _, n in
+            if let n, n != value { value = n; Haptics.tick() }
+        }
+        .onChange(of: value) { _, n in
+            if pos != n { withAnimation(.snappy) { pos = n } }
+        }
     }
 }
 
@@ -275,8 +355,8 @@ struct GoalsView: View {
     ]
     private let rows: [(String, String, String)] = [
         ("Posture", "Neck and shoulders", "figure.stand"),
-        ("Confidence", "Take up space", "bubble.left.fill"),
-        ("Water", "2 litres, easy", "drop.fill")
+        ("Confidence", "Take up space", "bubble.left"),
+        ("Water", "2 litres, easy", "drop")
     ]
 
     var body: some View {
@@ -288,9 +368,12 @@ struct GoalsView: View {
                     Text("What do you want to work on?").font(.screenTitle).foregroundStyle(p.text).stagger(1)
                     Text("Pick any. We start with 3 small wins and add more as they stick.")
                         .font(.body15).foregroundStyle(p.secondary).stagger(2)
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-                        ForEach(Array(tiles.enumerated()), id: \.offset) { i, t in
-                            goalTile(t.0, t.1, t.2).stagger(3 + i)
+                    // Bento, as in Figma: Sleep tall on the left, Skin and Food stacked on the right.
+                    HStack(spacing: 8) {
+                        goalTile(tiles[0].0, tiles[0].1, tiles[0].2, height: 160).stagger(3)
+                        VStack(spacing: 8) {
+                            goalTile(tiles[1].0, tiles[1].1, tiles[1].2, height: 76).stagger(4)
+                            goalTile(tiles[2].0, tiles[2].1, tiles[2].2, height: 76).stagger(5)
                         }
                     }
                     Card(padding: 4) {
@@ -298,7 +381,7 @@ struct GoalsView: View {
                             ForEach(rows, id: \.0) { r in
                                 Button { toggle(r.0) } label: {
                                     HStack(spacing: 12) {
-                                        Image(systemName: r.2).foregroundStyle(p.accentText).frame(width: 24)
+                                        Image(systemName: r.2).font(.system(size: 15)).foregroundStyle(p.secondary).frame(width: 24)
                                         Text(r.0).font(.row).foregroundStyle(p.text)
                                         Spacer()
                                         Text(r.1).font(.small).foregroundStyle(p.secondary)
@@ -325,21 +408,22 @@ struct GoalsView: View {
         Haptics.tap()
     }
 
-    private func goalTile(_ title: String, _ sub: String, _ img: String) -> some View {
+    private func goalTile(_ title: String, _ sub: String, _ img: String, height: CGFloat) -> some View {
         let on = store.profile.goals.contains(title)
         return Button { toggle(title) } label: {
             ZStack(alignment: .bottomLeading) {
-                PhotoTile(image: img, symbol: "sparkles", radius: 20)
-                LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom)
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.inter(16, .bold)).foregroundStyle(.white)
-                    Text(sub).font(.inter(11)).foregroundStyle(.white.opacity(0.85))
-                }.padding(12)
-                VStack { HStack { Spacer(); CheckCircle(done: on, size: 24) }; Spacer() }.padding(10)
+                PhotoTile(image: img, symbol: "sparkles", radius: 14)
+                LinearGradient(colors: [.clear, .black.opacity(0.72)], startPoint: .center, endPoint: .bottom)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.inter(height > 100 ? 15 : 14, .bold)).foregroundStyle(.white)
+                    Text(sub).font(.inter(10)).foregroundStyle(.white.opacity(0.85))
+                }.padding(10)
+                VStack { HStack { Spacer(); CheckCircle(done: on, size: 20) }; Spacer() }.padding(7)
             }
-            .frame(height: 130)
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(on ? p.accent : .clear, lineWidth: 3))
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(on ? p.accent : .clear, lineWidth: 2.5))
             .scaleEffect(on ? 1 : 0.97)
         }
         .buttonStyle(PressStyle())
@@ -434,6 +518,13 @@ struct TrainView: View {
         ("Core", "Abs, obliques"), ("Legs & glutes", "Balance"), ("Neck", "Stability"), ("Mobility", "Hips, ankles")
     ]
 
+    private func toggle(_ g: String) {
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+            if store.profile.trainGroups.contains(g) { store.profile.trainGroups.remove(g) } else { store.profile.trainGroups.insert(g) }
+        }
+        Haptics.tap()
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             OnbHeader(nav: nav, index: 4)
@@ -441,26 +532,35 @@ struct TrainView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("What will you train?").font(.screenTitle).foregroundStyle(p.text).stagger(0)
                     Text("Tap a muscle group to add short workouts.").font(.body15).foregroundStyle(p.secondary).stagger(1)
-                    BodyFigure(selected: store.profile.trainGroups).frame(height: 170).stagger(2)
+                    BodyFigure(selected: store.profile.trainGroups, onTap: toggle)
+                        .frame(height: 158).padding(.vertical, 4).stagger(2)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
                         ForEach(groups, id: \.0) { g in
                             let on = store.profile.trainGroups.contains(g.0)
-                            Button {
-                                withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                                    if on { store.profile.trainGroups.remove(g.0) } else { store.profile.trainGroups.insert(g.0) }
-                                }
-                                Haptics.tap()
-                            } label: {
+                            Button { toggle(g.0) } label: {
                                 VStack(spacing: 2) {
-                                    Text(g.0).font(.inter(12, .semibold)).foregroundStyle(p.text).lineLimit(1).minimumScaleFactor(0.7)
-                                    Text(g.1).font(.inter(9)).foregroundStyle(p.secondary).lineLimit(1)
+                                    Text(g.0).font(.inter(12, .semibold)).foregroundStyle(on && !p.isDark ? p.deep : p.text)
+                                        .lineLimit(1).minimumScaleFactor(0.7)
+                                    Text(g.1).font(.inter(9.5)).foregroundStyle(p.secondary).lineLimit(1).minimumScaleFactor(0.8)
                                 }
-                                .frame(maxWidth: .infinity).padding(.vertical, 8)
-                                .background(RoundedRectangle(cornerRadius: 10).fill(on ? p.chip : p.card))
-                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? p.accent : p.cardStroke, lineWidth: 1))
+                                .frame(maxWidth: .infinity).padding(.vertical, 7)
+                                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(on ? p.chip : p.card))
+                                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .stroke(on ? (p.isDark ? p.accent : p.deep) : p.cardStroke, lineWidth: on ? 1.2 : 1))
+                                .overlay(alignment: .topTrailing) {
+                                    if on {
+                                        Image(systemName: "checkmark").font(.system(size: 6.5, weight: .heavy)).foregroundStyle(p.onDeep)
+                                            .frame(width: 13, height: 13)
+                                            .background(Circle().fill(p.isDark ? p.accent : p.deep))
+                                            .overlay(Circle().stroke(p.background, lineWidth: 1.5))
+                                            .offset(x: 4, y: -4)
+                                            .transition(.scale.combined(with: .opacity))
+                                    }
+                                }
                             }.buttonStyle(PressStyle())
                         }
                     }.stagger(3)
+                    HairLine().padding(.vertical, 2)
                     Text("Where do you train?").font(.row).foregroundStyle(p.text)
                     Segmented(options: ["Gym", "Home", "Not yet"], selection: Binding(
                         get: { ["Gym", "Home", "Not yet"].firstIndex(of: store.profile.trainWhere) ?? 0 },
@@ -479,88 +579,136 @@ struct TrainView: View {
     }
 }
 
-/// Simple front and back body outline whose muscle areas light up.
-struct BodyFigure: View {
-    @Environment(\.palette) private var p
-    let selected: Set<String>
-    var body: some View {
-        HStack(spacing: 40) {
-            figure(front: true)
-            figure(front: false)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func on(_ g: String) -> Color { selected.contains(g) ? p.accent : p.track }
-
-    private func figure(front: Bool) -> some View {
-        VStack(spacing: 3) {
-            Circle().fill(p.track).frame(width: 26, height: 26)
-            RoundedRectangle(cornerRadius: 4).fill(on("Neck")).frame(width: 14, height: 8)
-            HStack(spacing: 3) {
-                Capsule().fill(on("Arms")).frame(width: 12, height: 60)
-                VStack(spacing: 3) {
-                    HStack(spacing: 3) {
-                        RoundedRectangle(cornerRadius: 6).fill(on("Shoulders")).frame(width: 18, height: 14)
-                        RoundedRectangle(cornerRadius: 6).fill(on("Shoulders")).frame(width: 18, height: 14)
-                    }
-                    RoundedRectangle(cornerRadius: 8).fill(on(front ? "Chest" : "Back")).frame(width: 40, height: 22)
-                    RoundedRectangle(cornerRadius: 8).fill(on("Core")).frame(width: 34, height: 24)
-                }
-                Capsule().fill(on("Arms")).frame(width: 12, height: 60)
-            }
-            HStack(spacing: 4) {
-                Capsule().fill(on("Legs & glutes")).frame(width: 16, height: 58)
-                Capsule().fill(on("Legs & glutes")).frame(width: 16, height: 58)
-            }
-        }
-        .animation(.easeInOut(duration: 0.3), value: selected)
-    }
-}
-
 // MARK: 007 Your first week
 
 struct FirstWeekView: View {
     @Environment(\.palette) private var p
     @Environment(AppStore.self) private var store
     let nav: OnbNav
+    @State private var shown = 0
 
-    private var items: [(String, String, String)] {
-        [("Sleep and water", "Lights out by 11 · 2 litres a day", "moon.fill"),
-         ("Skin", "Cleanse, SPF, moisturise · 2 min", "drop.fill"),
-         ("Food", "3 simple meals, protein first", "fork.knife"),
-         ("Posture", "Chin tuck and wall angels · 1 min", "figure.stand"),
-         ("Train", "\(store.profile.trainDays) short sessions · \(store.profile.trainWhere)", "dumbbell.fill"),
-         ("Check-in", "Sunday front photo", "camera.fill")]
+    private typealias Section = (title: String, rows: [(String, String)])
+
+    /// What each pick adds to the first week, in the order of the Figma frame.
+    private var sections: [Section] {
+        let prof = store.profile
+        var out: [Section] = []
+        let areaRows: [String: [(String, String)]] = [
+            "Jaw & face": [("Chin tucks", "2 min a day"), ("Less salt after 6 PM", "Every day"), ("Gua sha", "3 min, 3 days")],
+            "Skin": [("Morning: cleanse, SPF", "2 min"), ("Night: gentle moisturiser", "1 min")],
+            "Hair": [("Barber: ask for a cut that suits your face", "Week 2"), ("Styling lesson", "4 min")],
+            "Brows & beard": [("Tidy brows, no dye", "Week 1"), ("Beard line-up", "5 min, Sundays")],
+            "Neck & posture": [("Wall angels", "1 min a day"), ("Posture check", "30 sec at your desk")],
+            "Under the eyes": [("Cold spoon or cool rinse", "1 min, mornings"), ("Lights out by 11", "Every night")]
+        ]
+        for a in ["Jaw & face", "Skin", "Hair", "Brows & beard", "Neck & posture", "Under the eyes"] where prof.looksAreas.contains(a) {
+            out.append((a == "Jaw & face" ? "Jaw and face" : a, areaRows[a] ?? []))
+        }
+        let muscles = ["Chest", "Shoulders", "Back", "Neck", "Arms", "Core", "Legs & glutes", "Mobility"].filter { prof.trainGroups.contains($0) }
+        if !muscles.isEmpty && prof.trainWhere != "Not yet" {
+            let days = trainDayNames(prof.trainDays)
+            var rows: [(String, String)] = []
+            let upper = muscles.filter { ["Chest", "Shoulders", "Back", "Arms"].contains($0) }
+            let lower = muscles.filter { ["Core", "Legs & glutes"].contains($0) }
+            if !upper.isEmpty { rows.append(("Upper body A", "\(days[0]) · 40 min")) }
+            if !upper.isEmpty && days.count > 1 { rows.append(("Upper body B", "\(days[1]) · 40 min")) }
+            if !lower.isEmpty { rows.append(("Legs and core", "\(days[min(days.count - 1, 1)]) · 35 min")) }
+            if muscles.contains("Neck") { rows.append(("Neck & posture", "\(days.last ?? "Fri") · 15 min")) }
+            if muscles.contains("Mobility") { rows.append(("Hips and ankles", "Daily · 5 min")) }
+            out.append((muscles.prefix(4).map { $0.lowercased() }.joined(separator: ", ").capitalizedFirst, rows))
+        }
+        return out
+    }
+
+    private func trainDayNames(_ n: Int) -> [String] {
+        switch n {
+        case 2: return ["Mon", "Thu"]
+        case 4: return ["Mon", "Tue", "Thu", "Fri"]
+        case 5: return ["Mon", "Tue", "Wed", "Thu", "Fri"]
+        default: return ["Mon", "Wed", "Fri"]
+        }
+    }
+
+    private var goalsLine: String {
+        let g = ["Sleep", "Skin", "Food", "Posture", "Confidence", "Water"].filter { store.profile.goals.contains($0) }
+        if g.isEmpty { return "Pick any time" }
+        let low = g.map { $0.lowercased() }
+        if low.count == 1 { return low[0].capitalizedFirst }
+        return (low.dropLast().joined(separator: ", ") + " & " + low.last!).capitalizedFirst
     }
 
     var body: some View {
         VStack(spacing: 0) {
             OnbHeader(nav: nav, index: 5)
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("Here's your first week").font(.screenTitle).foregroundStyle(p.text).stagger(0)
-                    Text("Built from your answers. You can change any of it.").font(.body15).foregroundStyle(p.secondary).stagger(1)
-                    Card {
-                        HStack {
-                            Ring(progress: 0.0, size: 44, line: 6)
-                            VStack(alignment: .leading) {
-                                Text("First goal").font(.small).foregroundStyle(p.secondary)
-                                Text("Sleep and skin, 7 days").font(.row).foregroundStyle(p.text)
-                            }
-                            Spacer()
-                            Pill(text: "9 quests a day")
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Here’s your first week").font(.screenTitle).foregroundStyle(p.text).stagger(0)
+                    Text("Every quest comes from something you picked. Change anything later.")
+                        .font(.body15).foregroundStyle(p.secondary).stagger(1)
+                    HStack(spacing: 12) {
+                        GlowGlyph(alone: true).fill(p.isDark ? p.accent : p.deep).frame(width: 22, height: 23)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Your goals").font(.inter(12, .semibold)).foregroundStyle(p.isDark ? p.text : p.deep)
+                            Text(goalsLine).font(.inter(10.5)).foregroundStyle(p.secondary).lineLimit(1)
                         }
-                    }.stagger(2)
-                    ForEach(Array(items.enumerated()), id: \.offset) { i, it in
-                        Card(padding: 12) { RowItem(icon: it.2, title: it.0, sub: it.1, chevron: false) }.stagger(3 + i)
+                        Spacer(minLength: 6)
+                        Rectangle().fill(p.cardStroke).frame(width: 1, height: 30)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(store.profile.trainWhere == "Not yet" ? "No gym yet" : "\(store.profile.trainDays) \(store.profile.trainWhere == "Home" ? "home" : "gym") days")
+                                .font(.inter(12, .semibold)).foregroundStyle(p.isDark ? p.text : p.deep)
+                            Text(trainDayNames(store.profile.trainDays).joined(separator: ", "))
+                                .font(.inter(10.5)).foregroundStyle(p.secondary)
+                        }
                     }
+                    .padding(.horizontal, 14).padding(.vertical, 12)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(p.chip))
+                    .stagger(2)
+
+                    VStack(spacing: 0) {
+                        ForEach(Array(sections.enumerated()), id: \.offset) { i, sec in
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack(spacing: 10) {
+                                    Text(String(format: "%02d", i + 1)).font(.inter(10, .semibold)).foregroundStyle(p.accentText)
+                                    Text(sec.title).font(.inter(15, .semibold)).foregroundStyle(p.isDark ? p.text : p.deep)
+                                    Spacer()
+                                    Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold))
+                                        .foregroundStyle(p.isDark ? p.accent : p.deep)
+                                        .scaleEffect(shown > i ? 1 : 0.2).opacity(shown > i ? 1 : 0)
+                                }
+                                ForEach(sec.rows, id: \.0) { r in
+                                    HStack {
+                                        Text(r.0).font(.inter(12)).foregroundStyle(p.text)
+                                        Spacer()
+                                        Text(r.1).font(.inter(11)).foregroundStyle(p.secondary)
+                                    }
+                                    .padding(.leading, 24)
+                                }
+                            }
+                            .padding(.vertical, 11)
+                            .opacity(shown > i ? 1 : 0.35)
+                            .offset(y: shown > i ? 0 : 8)
+                            if i < sections.count - 1 { HairLine() }
+                        }
+                    }
+                    .stagger(3)
                 }
                 .padding(20)
             }
         }
         .safeAreaInset(edge: .bottom) {
-            OnbFooter(title: "Looks right", link: "Change something", action: nav.next, linkAction: nav.back)
+            OnbFooter(title: "Looks right", link: "Change my picks", action: nav.next, linkAction: { nav.jump(.goals) })
+        }
+        .task {
+            shown = 0
+            for i in 1...max(1, sections.count) {
+                try? await Task.sleep(nanoseconds: 260_000_000)
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { shown = i }
+                Haptics.tick()
+            }
         }
     }
+}
+
+extension String {
+    var capitalizedFirst: String { self.prefix(1).uppercased() + String(self.dropFirst()) }
 }

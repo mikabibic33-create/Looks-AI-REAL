@@ -56,37 +56,35 @@ struct RootView: View {
     }
 }
 
-/// Opening animation: the mark draws in, the leaf pops, the name slides up.
+/// Opening animation: the Glow tile pops in, the scan corners draw,
+/// the head and sparkle appear, the sparkle turns, then the name slides up.
 struct SplashView: View {
     @Environment(\.palette) private var p
     var done: () -> Void
-    @State private var ring: CGFloat = 0
-    @State private var leaf = false
+    @State private var tile = false
+    @State private var draw: CGFloat = 0
+    @State private var spin = false
     @State private var name = false
 
     var body: some View {
         ZStack {
             GlowBackground()
             VStack(spacing: 18) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 26, style: .continuous).fill(p.deep)
-                        .frame(width: 96, height: 96)
-                    Circle().trim(from: 0, to: ring)
-                        .stroke(p.onDeep.opacity(0.85), style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                        .frame(width: 66, height: 66)
-                    Image(systemName: "leaf.fill").font(.system(size: 30, weight: .semibold)).foregroundStyle(p.onDeep)
-                        .scaleEffect(leaf ? 1 : 0.2).opacity(leaf ? 1 : 0)
-                }
-                Text("Looks AI").font(.inter(30, .bold)).foregroundStyle(p.text)
+                GlowLogoTile(size: 104, progress: draw)
+                    .scaleEffect(tile ? 1 : 0.6)
+                    .opacity(tile ? 1 : 0)
+                    .rotationEffect(.degrees(spin ? 0 : -8))
+                    .shadow(color: GlowLogoTile.green.opacity(0.25), radius: 18, y: 8)
+                Text("Looks AI").font(.inter(30, .bold)).foregroundStyle(p.isDark ? p.text : GlowLogoTile.green)
                     .offset(y: name ? 0 : 14).opacity(name ? 1 : 0)
             }
         }
         .onAppear {
-            withAnimation(.easeInOut(duration: 0.7)) { ring = 1 }
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.55).delay(0.45)) { leaf = true }
-            withAnimation(.easeOut(duration: 0.4).delay(0.65)) { name = true }
-            if Shot.name != "splash" { DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { done() } }
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { tile = true }
+            withAnimation(.easeInOut(duration: 0.8).delay(0.15)) { draw = 1 }
+            withAnimation(.spring(response: 0.6, dampingFraction: 0.5).delay(0.3)) { spin = true }
+            withAnimation(.easeOut(duration: 0.4).delay(0.75)) { name = true }
+            if Shot.name != "splash" { DispatchQueue.main.asyncAfter(deadline: .now() + 1.7) { done() } }
         }
     }
 }

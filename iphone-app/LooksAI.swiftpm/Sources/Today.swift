@@ -510,7 +510,7 @@ struct AllDoneView: View {
                 ZStack {
                     Ring(progress: 1, size: 150, line: 12)
                     VStack(spacing: 2) {
-                        Image(systemName: "leaf.fill").font(.system(size: 26)).foregroundStyle(p.accentText)
+                        GlowGlyph(alone: true).fill(p.accentText).frame(width: 28, height: 29)
                         Text("9/9").font(.inter(28, .bold)).foregroundStyle(p.text)
                         Text("done").font(.inter(12)).foregroundStyle(p.secondary)
                     }

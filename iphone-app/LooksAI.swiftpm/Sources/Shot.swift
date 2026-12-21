@@ -4,9 +4,13 @@ import SwiftUI
 /// Launch with `-shot <name>` and optionally `-look aurora|matcha|clean`.
 /// Without those launch arguments nothing here changes the app.
 enum Shot {
-    static var name: String? { UserDefaults.standard.string(forKey: "shot") }
+    /// Set by the screenshot tour, one screen at a time.
+    static var tourItem: (look: String, name: String)?
+    static var name: String? { tourItem?.name ?? UserDefaults.standard.string(forKey: "shot") }
     static var active: Bool { name != nil }
-    static var look: LookTheme { UserDefaults.standard.string(forKey: "look").flatMap(LookTheme.init(rawValue:)) ?? .aurora }
+    static var look: LookTheme {
+        (tourItem?.look ?? UserDefaults.standard.string(forKey: "look")).flatMap(LookTheme.init(rawValue:)) ?? .aurora
+    }
 
     static var onbStep: OnbStep? {
         guard let n = name else { return nil }
@@ -36,5 +40,62 @@ enum Shot {
         var p = NavigationPath()
         p.append(r.1)
         return [r.0: p]
+    }
+}
+
+/// Screenshot tour for the Simulator: launch once with `-tour "aurora:welcome aurora:today ..."`.
+/// Each screen is shown fresh, then the app writes its name to Documents/tour.txt and waits
+/// until the script creates Documents/next.txt. Nothing here runs in normal use.
+enum Tour {
+    static var items: [(look: String, name: String)] {
+        (UserDefaults.standard.string(forKey: "tour") ?? "").split(separator: " ").compactMap { part in
+            let bits = part.split(separator: ":").map(String.init)
+            return bits.count == 2 ? (bits[0], bits[1]) : nil
+        }
+    }
+    static var on: Bool { !items.isEmpty }
+    static var docs: URL { FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0] }
+}
+
+struct TourView: View {
+    @State private var index = 0
+    @State private var store: AppStore
+    private let items = Tour.items
+
+    init() {
+        Shot.tourItem = Tour.items.first
+        _store = State(initialValue: AppStore())
+    }
+
+    var body: some View {
+        RootView()
+            .environment(store)
+            .environment(\.palette, store.palette)
+            .preferredColorScheme(store.palette.isDark ? .dark : .light)
+            .tint(store.palette.accent)
+            .id(index)
+            .task(id: index) { await announceAndWait() }
+    }
+
+    private func announceAndWait() async {
+        guard index < items.count else { return }
+        let item = items[index]
+        try? await Task.sleep(nanoseconds: 2_600_000_000)
+        let next = Tour.docs.appendingPathComponent("next.txt")
+        try? FileManager.default.removeItem(at: next)
+        try? "\(index) \(item.look)-\(item.name)".write(to: Tour.docs.appendingPathComponent("tour.txt"), atomically: true, encoding: .utf8)
+        while !FileManager.default.fileExists(atPath: next.path) {
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            if Task.isCancelled { return }
+        }
+        try? FileManager.default.removeItem(at: next)
+        let n = index + 1
+        guard n < items.count else {
+            try? "done".write(to: Tour.docs.appendingPathComponent("tour.txt"), atomically: true, encoding: .utf8)
+            return
+        }
+        Shot.tourItem = items[n]
+        store = AppStore()
+        index = n
     }
 }

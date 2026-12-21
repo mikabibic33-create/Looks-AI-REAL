@@ -10,7 +10,7 @@ struct WelcomeView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Image(systemName: "leaf.fill").foregroundStyle(p.accent)
+                Image(systemName: "leaf.fill").foregroundStyle(p.onDeep)
                     .frame(width: 30, height: 30).background(RoundedRectangle(cornerRadius: 9).fill(p.deep))
                 Text("Looks AI").font(.inter(18, .bold)).foregroundStyle(p.text)
             }

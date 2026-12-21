@@ -8,6 +8,16 @@ struct LooksAIApp: App {
 
     var body: some Scene {
         WindowGroup {
+            if Tour.on {
+                TourView()
+            } else {
+                mainRoot
+            }
+        }
+    }
+
+    private var mainRoot: some View {
+        Group {
             RootView()
                 .environment(store)
                 .environment(\.palette, store.palette)
@@ -62,10 +72,10 @@ struct SplashView: View {
                     RoundedRectangle(cornerRadius: 26, style: .continuous).fill(p.deep)
                         .frame(width: 96, height: 96)
                     Circle().trim(from: 0, to: ring)
-                        .stroke(p.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .stroke(p.onDeep.opacity(0.85), style: StrokeStyle(lineWidth: 5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                         .frame(width: 66, height: 66)
-                    Image(systemName: "leaf.fill").font(.system(size: 30, weight: .semibold)).foregroundStyle(p.accent)
+                    Image(systemName: "leaf.fill").font(.system(size: 30, weight: .semibold)).foregroundStyle(p.onDeep)
                         .scaleEffect(leaf ? 1 : 0.2).opacity(leaf ? 1 : 0)
                 }
                 Text("Looks AI").font(.inter(30, .bold)).foregroundStyle(p.text)

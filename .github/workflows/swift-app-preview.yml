@@ -53,45 +53,50 @@ jobs:
           t 300 xcrun simctl install "$DEV" "$APP" || { say "install failed"; exit 1; }
           say "installed"
           t 60 xcrun simctl privacy "$DEV" grant photos $ID || true
-          mkdir -p shots vids
-          shot() {
-            local LOOK=$1 S=$2 F="shots/$1-$2.jpg"
-            t 30 xcrun simctl terminate "$DEV" $ID >/dev/null 2>&1 || true
-            t 60 xcrun simctl launch "$DEV" $ID -shot "$S" -look "$LOOK" >/dev/null 2>&1 || say "launch $S timed out"
-            sleep 3.5
-            t 60 xcrun simctl io "$DEV" screenshot --type=jpeg "$F" >/dev/null 2>&1 || say "shot $S timed out"
-            if [ -f "$F" ]; then
-              sips -Z 1000 -s format jpeg -s formatOptions 70 "$F" --out "out/shots/$1-$2.jpg" >/dev/null
-              say "shot $1-$2"
-            fi
-            N=$((N+1)); if [ $((N % 8)) -eq 0 ]; then publish; fi
-          }
-          N=0
+          mkdir -p out/shots out/vids
           publish() {
             ( cd out && git add -A >/dev/null && git commit -qm "Simulator preview $(date +%H:%M)" >/dev/null 2>&1 && git push -q -f origin HEAD:app-preview-shots >/dev/null 2>&1 ) || say "publish skipped"
           }
-          mkdir -p out/shots out/vids
           ( cd out && git init -q && git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com" \
             && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
             && git checkout -q -b app-preview-shots )
-          # Warm-up launch, the first one is slow.
-          t 120 xcrun simctl launch "$DEV" $ID -shot welcome -look aurora >/dev/null 2>&1 || true
-          sleep 8
-          SCREENS="splash welcome aboutYou yourBody goals looksAreas train firstWeek buildWeek companion photoTips howItWorks frontPhoto photoCheck dayOne analysing faceScan glowUp bestVersion compare zoomOut buildingPlan planReady firstWins firstQuest streak morningTip yourPlan paywall freeTrial trialStarted today meals learn progress standTall allDone checkIn differentWeek water snapMeal typeMeal learnHub supplements skinRoutine browShape treatments progressPhotos weeklyReport compareDates profile settings notifications notifPreviews lockAlarm widgets planBilling"
-          for S in $SCREENS; do shot aurora "$S"; done
-          say "aurora done"; publish
-          for S in welcome looksAreas paywall today meals learn progress settings; do shot matcha "$S"; done
-          say "matcha done"
-          for S in splash zoomOut firstQuest streak morningTip paywall trialStarted today water analysing; do
-            t 30 xcrun simctl terminate "$DEV" $ID >/dev/null 2>&1 || true
-            xcrun simctl io "$DEV" recordVideo --codec=h264 --force "vids/$S.mp4" >/dev/null 2>&1 &
-            REC=$!
-            sleep 1.5
-            t 60 xcrun simctl launch "$DEV" $ID -shot "$S" -look aurora >/dev/null 2>&1 || true
-            sleep 9
-            kill -INT $REC 2>/dev/null || true; sleep 2; kill -9 $REC 2>/dev/null || true
-            [ -f "vids/$S.mp4" ] && cp "vids/$S.mp4" out/vids/ && say "video $S"
-            publish
+          A="welcome aboutYou yourBody goals looksAreas train firstWeek buildWeek companion photoTips howItWorks frontPhoto photoCheck dayOne analysing faceScan glowUp bestVersion compare zoomOut buildingPlan planReady firstWins firstQuest streak morningTip yourPlan paywall freeTrial trialStarted today meals learn progress standTall allDone checkIn differentWeek water snapMeal typeMeal learnHub supplements skinRoutine browShape treatments progressPhotos weeklyReport compareDates profile settings notifications notifPreviews lockAlarm widgets planBilling"
+          VIDS=" splash zoomOut firstQuest streak morningTip paywall trialStarted today water analysing buildingPlan "
+          ITEMS="aurora:goals aurora:splash"
+          for S in $A; do ITEMS="$ITEMS aurora:$S"; done
+          for S in welcome looksAreas paywall today meals learn progress settings; do ITEMS="$ITEMS matcha:$S"; done
+          set -- $ITEMS; TOTAL=$#
+          t 120 xcrun simctl launch "$DEV" $ID -tour "$ITEMS" >/dev/null 2>&1 || say "launch returned late"
+          DATA=$(xcrun simctl get_app_container "$DEV" $ID data)
+          DOC="$DATA/Documents"; mkdir -p "$DOC"
+          say "container $DATA"
+          LAST=""; K=0; N=0
+          ARR=($ITEMS)
+          for step in $(seq 1 3000); do
+            CUR=$(cat "$DOC/tour.txt" 2>/dev/null || true)
+            if [ "$CUR" = "done" ]; then say "tour done"; break; fi
+            if [ -n "$CUR" ] && [ "$CUR" != "$LAST" ]; then
+              LAST="$CUR"; IDX=${CUR%% *}; NAME=${CUR#* }
+              t 60 xcrun simctl io "$DEV" screenshot --type=jpeg "raw.jpg" >/dev/null 2>&1 || say "shot $NAME timed out"
+              [ -f raw.jpg ] && sips -Z 1000 -s format jpeg -s formatOptions 70 raw.jpg --out "out/shots/$(printf %03d $IDX)-$NAME.jpg" >/dev/null && rm -f raw.jpg
+              say "shot $IDX $NAME"
+              N=$((N+1)); [ $((N % 10)) -eq 0 ] && publish
+              NEXT_IDX=$((IDX+1))
+              NEXT=${ARR[$NEXT_IDX]:-}
+              NEXT_NAME=${NEXT#*:}
+              if [ -n "$NEXT" ] && [[ "$VIDS" == *" $NEXT_NAME "* ]] && [[ "$NEXT" == aurora:* ]]; then
+                xcrun simctl io "$DEV" recordVideo --codec=h264 --force "out/vids/$NEXT_NAME.mp4" >/dev/null 2>&1 &
+                REC=$!
+                sleep 1.5
+                touch "$DOC/next.txt"
+                sleep 10
+                kill -INT $REC 2>/dev/null || true; sleep 2; kill -9 $REC 2>/dev/null || true
+                say "video $NEXT_NAME"
+              else
+                touch "$DOC/next.txt"
+              fi
+            fi
+            sleep 0.5
           done
-          say "videos done"; ls out/shots | wc -l; ls -la out/vids
+          say "finished"; ls out/shots | wc -l; ls -la out/vids
           publish

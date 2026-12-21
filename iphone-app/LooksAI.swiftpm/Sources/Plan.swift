@@ -232,25 +232,16 @@ struct CrowdFace: View {
     }
 }
 
-/// The Looks AI head with a sparkle, as on the zoom-out and plan screens.
+/// The Looks AI Glow mark (head and sparkle), as on the zoom-out and plan screens.
 struct GloHead: View {
     @Environment(\.palette) private var p
     var size: CGFloat = 56
     @State private var twinkle = false
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Image(systemName: "person.fill")
-                .resizable().scaledToFit()
-                .frame(width: size, height: size)
-                .foregroundStyle(p.deep)
-            Image(systemName: "sparkle")
-                .font(.system(size: size * 0.38, weight: .bold))
-                .foregroundStyle(p.deep)
-                .scaleEffect(twinkle ? 1.15 : 0.85)
-                .rotationEffect(.degrees(twinkle ? 20 : 0))
-                .offset(x: size * 0.18, y: -size * 0.12)
-        }
-        .onAppear { withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { twinkle = true } }
+        GlowGlyph(alone: true).fill(p.isDark ? p.accent : p.deep)
+            .frame(width: size, height: size * 1.05)
+            .scaleEffect(twinkle ? 1.04 : 0.98)
+            .onAppear { withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { twinkle = true } }
     }
 }
 
@@ -1153,8 +1144,8 @@ struct LooksAIBadge: View {
     @Environment(\.palette) private var p
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "person.crop.circle.fill").font(.system(size: 18)).foregroundStyle(p.deep)
-            Text("Looks AI").font(.inter(16, .bold)).foregroundStyle(p.text)
+            GlowLogoTile(size: 20)
+            Text("Looks AI").font(.inter(16, .bold)).foregroundStyle(p.isDark ? p.text : GlowLogoTile.green)
             Text("Plus").font(.inter(9, .bold)).foregroundStyle(p.accentText)
                 .padding(.horizontal, 6).frame(height: 16).background(Capsule().fill(p.chip))
         }
@@ -1214,7 +1205,7 @@ struct FreeTrialView: View {
                 Capsule().fill(p.track).frame(width: 36, height: 5).frame(maxWidth: .infinity)
                 HStack {
                     HStack(spacing: 6) {
-                        Image(systemName: "person.crop.circle.fill").foregroundStyle(p.deep)
+                        GlowLogoTile(size: 18)
                         Text("Looks AI Plus").font(.inter(13, .semibold)).foregroundStyle(p.text)
                         Text("· Yearly").font(.inter(13)).foregroundStyle(p.secondary)
                     }

@@ -383,10 +383,7 @@ struct AnalysingView: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            HStack(spacing: 8) {
-                GloOrb(size: 26)
-                Text("Looks AI").font(.inter(16, .bold)).foregroundStyle(p.text)
-            }.padding(.top, 10)
+            GlowWordmark(height: 28, tile: false).padding(.top, 10)
             ZStack {
                 FacePhoto(radius: 22).frame(width: 200, height: 220)
                 Rectangle().fill(LinearGradient(colors: [.clear, p.accent.opacity(0.7), .clear], startPoint: .top, endPoint: .bottom))

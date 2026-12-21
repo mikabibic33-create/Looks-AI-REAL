@@ -229,12 +229,12 @@ struct Segmented: View {
                 } label: {
                     Text(options[i])
                         .font(.inter(compact ? 12 : 13, .semibold))
-                        .foregroundStyle(selection == i ? (p.isDark ? p.onAccent : .white) : (pill ? p.text : p.secondary))
+                        .foregroundStyle(selection == i ? (pill || p.isDark ? p.onAccent : .white) : (pill ? p.text : p.secondary))
                         .frame(maxWidth: .infinity).frame(height: compact ? 28 : 34)
                         .background {
                             if selection == i {
                                 RoundedRectangle(cornerRadius: pill ? 17 : (compact ? 7 : 9), style: .continuous)
-                                    .fill(pill ? p.deep : (p.isDark ? p.accent : p.deep))
+                                    .fill(pill ? p.accent : (p.isDark ? p.accent : p.deep))
                                     .matchedGeometryEffect(id: "seg", in: ns)
                             }
                         }

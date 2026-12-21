@@ -212,7 +212,11 @@ struct ZoomOutView: View {
 struct CrowdFace: View {
     let seed: Int
     var body: some View {
-        let name = "crowd_\(seed % 24)"
+        // Real people from the app's own photos, mixed so neighbours differ.
+        let faces = ["tips_women", "face_after", "welcome_woman", "player_skin", "goal_skin", "win_posture",
+                     "lesson_hair", "tip_light_good", "upnext_skin", "tip_face_good", "lesson_brows", "future_self",
+                     "tip_light_bad", "player_stand", "lesson_acne", "welcome_man", "tips_men"]
+        let name = faces[(seed * 7 + seed / 25 * 3) % faces.count]
         if let ui = UIImage(named: name, in: .module, with: nil) {
             Color.clear.overlay { Image(uiImage: ui).resizable().scaledToFill() }.clipped()
         } else {

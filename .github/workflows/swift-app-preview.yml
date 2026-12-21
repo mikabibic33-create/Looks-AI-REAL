@@ -77,10 +77,6 @@ jobs:
             [ -f "$DOC/done.txt" ] && { say "tour done"; break; }
           done
           cp -R "$DOC/shots/." out/shots/ 2>/dev/null || true
-          for d in "$DOC"/frames/*; do
-            [ -d "$d" ] || continue
-            n=$(basename "$d"); mkdir -p "out/frames/$n"
-            for f in "$d"/*.jpg; do sips -Z 700 -s format jpeg -s formatOptions 60 "$f" --out "out/frames/$n/$(basename "$f")" >/dev/null; done
-          done
+          cp -R "$DOC/frames" out/ 2>/dev/null || true
           say "finished"; ls out/shots | wc -l; ls out/frames
           publish

@@ -301,11 +301,12 @@ struct StepDots: View {
     let count: Int
     let current: Int
     var body: some View {
-        HStack(spacing: 6) {
+        // Equal segments, as in Figma: done ones deep green, the rest pale.
+        HStack(spacing: 3) {
             ForEach(0..<count, id: \.self) { i in
                 Capsule()
-                    .fill(i <= current ? p.deep : p.track)
-                    .frame(width: i == current ? 22 : 8, height: 6)
+                    .fill(i < current ? (p.isDark ? p.accent : p.deep) : p.track)
+                    .frame(width: count > 4 ? 12 : 14, height: 4)
             }
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.75), value: current)

@@ -218,9 +218,9 @@ struct OnbHeader: View {
             Spacer()
             StepDots(count: total, current: index + 1)
             Spacer()
-            Text(String(format: "%02d / %02d", index + 1, total))
-                .font(.inter(12, .semibold)).foregroundStyle(p.accentText)
-                .contentTransition(.numericText())
+            (Text(String(format: "%02d", index + 1)).foregroundStyle(p.accentText)
+             + Text(String(format: " / %02d", total)).foregroundStyle(p.secondary))
+                .font(.inter(12, .semibold))
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)

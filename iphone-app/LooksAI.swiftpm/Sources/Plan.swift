@@ -579,6 +579,7 @@ struct FirstQuestView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            OnbHeader(nav: nav, index: 2, total: 3).padding(.horizontal, -20)
             Spacer()
             Text("Your first quest · free").font(.inter(13, .semibold)).foregroundStyle(p.accentText)
             Text("Drink a glass of water").font(.inter(28, .bold)).foregroundStyle(p.text).padding(.top, 8)

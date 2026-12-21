@@ -441,9 +441,14 @@ struct LooksAreasView: View {
         ("Hair", "A cut that suits you"), ("Brows & beard", "Clean lines"),
         ("Neck & posture", "Stand taller"), ("Under the eyes", "Look less tired")
     ]
-    private let pins: [(String, CGFloat, CGFloat)] = [
-        ("Hair", 0.30, 0.16), ("Brows", 0.78, 0.30), ("Skin", 0.22, 0.46),
-        ("Jaw", 0.78, 0.58), ("Posture", 0.24, 0.80), ("Eyes", 0.82, 0.88)
+    /// Label, the area it picks, label position and the point on the face it marks.
+    private let pins: [(String, String, CGPoint, CGPoint)] = [
+        ("Hair", "Hair", CGPoint(x: 0.17, y: 0.13), CGPoint(x: 0.42, y: 0.11)),
+        ("Brows", "Brows & beard", CGPoint(x: 0.85, y: 0.35), CGPoint(x: 0.61, y: 0.44)),
+        ("Eyes", "Under the eyes", CGPoint(x: 0.15, y: 0.50), CGPoint(x: 0.39, y: 0.56)),
+        ("Skin", "Skin", CGPoint(x: 0.86, y: 0.64), CGPoint(x: 0.65, y: 0.68)),
+        ("Jaw", "Jaw & face", CGPoint(x: 0.15, y: 0.80), CGPoint(x: 0.34, y: 0.84)),
+        ("Posture", "Neck & posture", CGPoint(x: 0.84, y: 0.91), CGPoint(x: 0.56, y: 0.97))
     ]
     @State private var pulse = false
 
@@ -456,30 +461,38 @@ struct LooksAreasView: View {
                     Text("Pick up to four areas. Tap the photo or choose below.")
                         .font(.body15).foregroundStyle(p.secondary).stagger(1)
                     GeometryReader { geo in
+                        let w = geo.size.width, h = geo.size.height
                         ZStack {
-                            PhotoTile(image: "areas_man", symbol: "person.crop.square", radius: 26)
+                            PhotoTile(image: "face_after", symbol: "person.crop.square", radius: 26)
                             ForEach(pins, id: \.0) { pin in
-                                Text(pin.0).font(.inter(11, .semibold))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 8).frame(height: 24)
-                                    .background(Capsule().fill(p.deep.opacity(p.isDark ? 0.4 : 0.85)))
-                                    .scaleEffect(pulse ? 1.04 : 0.98)
-                                    .position(x: geo.size.width * pin.1, y: geo.size.height * pin.2)
+                                let on = store.profile.looksAreas.contains(pin.1)
+                                Path { line in
+                                    line.move(to: CGPoint(x: w * pin.2.x, y: h * pin.2.y))
+                                    line.addLine(to: CGPoint(x: w * pin.3.x, y: h * pin.3.y))
+                                }
+                                .stroke(Color.white.opacity(0.75), lineWidth: 1)
+                                Circle().fill(on ? p.accent : .white)
+                                    .frame(width: 8, height: 8)
+                                    .overlay(Circle().stroke(Color.white.opacity(0.5), lineWidth: 3).scaleEffect(pulse ? 2.2 : 1).opacity(pulse ? 0 : 1))
+                                    .position(x: w * pin.3.x, y: h * pin.3.y)
+                                Button { toggle(pin.1) } label: {
+                                    Text(pin.0).font(.inter(11, .semibold))
+                                        .foregroundStyle(on ? .white : Color(hex: 0x1B2418))
+                                        .padding(.horizontal, 9).frame(height: 24)
+                                        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(on ? p.deep : .white))
+                                        .scaleEffect(on ? 1.04 : 1)
+                                }
+                                .buttonStyle(PressStyle())
+                                .position(x: w * pin.2.x, y: h * pin.2.y)
                             }
                         }
                     }
-                    .frame(height: 230)
+                    .frame(height: 232)
                     .stagger(2)
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
                         ForEach(Array(areas.enumerated()), id: \.offset) { i, a in
                             let on = store.profile.looksAreas.contains(a.0)
-                            Button {
-                                withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
-                                    if on { store.profile.looksAreas.remove(a.0) }
-                                    else if store.profile.looksAreas.count < 4 { store.profile.looksAreas.insert(a.0) }
-                                }
-                                Haptics.tap()
-                            } label: {
+                            Button { toggle(a.0) } label: {
                                 HStack(alignment: .top, spacing: 8) {
                                     CheckCircle(done: on, size: 20)
                                     VStack(alignment: .leading, spacing: 2) {
@@ -489,8 +502,8 @@ struct LooksAreasView: View {
                                     Spacer(minLength: 0)
                                 }
                                 .padding(10)
-                                .background(RoundedRectangle(cornerRadius: 14).fill(on ? p.chip : p.card))
-                                .overlay(RoundedRectangle(cornerRadius: 14).stroke(on ? p.accent : p.cardStroke, lineWidth: 1))
+                                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(on ? p.chip : p.card))
+                                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(on ? (p.isDark ? p.accent : p.deep.opacity(0.6)) : p.cardStroke, lineWidth: 1))
                             }
                             .buttonStyle(PressStyle())
                             .stagger(3 + i)
@@ -503,7 +516,15 @@ struct LooksAreasView: View {
         .safeAreaInset(edge: .bottom) {
             OnbFooter(title: "Continue · \(store.profile.looksAreas.count) of 4 picked", action: nav.next)
         }
-        .onAppear { withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { pulse = true } }
+        .onAppear { withAnimation(.easeOut(duration: 1.6).repeatForever(autoreverses: false)) { pulse = true } }
+    }
+
+    private func toggle(_ a: String) {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
+            if store.profile.looksAreas.contains(a) { store.profile.looksAreas.remove(a) }
+            else if store.profile.looksAreas.count < 4 { store.profile.looksAreas.insert(a) }
+        }
+        Haptics.tap()
     }
 }
 

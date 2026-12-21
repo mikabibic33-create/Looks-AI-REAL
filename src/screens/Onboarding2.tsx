@@ -187,11 +187,12 @@ export function Camera({ params }: { params: { purpose?: 'onboarding' | 'sunday'
 
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(ins.bottom, 16) + 8, alignItems: 'center' }}>
         <Row gap={8} style={{ marginBottom: 14, flexWrap: 'wrap', justifyContent: 'center' }}>
-          {(meal ? ['Whole plate in frame', 'Good light'] : ['Light', 'Face in frame', 'Looking straight']).map((c, i) => (
-            checks > i ? <FadeUp key={c} dy={8} duration={250}><Pill text={c} icon="check" iconColor={C.lime} bg="rgba(0,0,0,0.55)" /></FadeUp> : <View key={c} />
+          {/* These are tips, not checks: nothing here reads the camera image. */}
+          {(meal ? ['Whole plate in frame', 'Good light'] : ['Face the light', 'Fill the oval', 'Look straight ahead']).map((c, i) => (
+            checks > i ? <FadeUp key={c} dy={8} duration={250}><Pill text={c} icon="bulb" iconColor={C.lime} bg="rgba(0,0,0,0.55)" /></FadeUp> : <View key={c} />
           ))}
         </Row>
-        <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>{meal ? 'Hold above the plate, then tap' : allOk ? 'Hold still. Looks good.' : 'Line your face up with the oval'}</Text>
+        <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>{meal ? 'Hold above the plate, then tap' : allOk ? 'Tap when you’re ready' : 'Line your face up with the oval'}</Text>
         <T v="small" style={{ color: 'rgba(255,255,255,0.75)', marginTop: 4 }}>{meal ? 'Only you see your meals.' : purpose === 'sunday' ? 'Line up with last week’s ghost.' : 'One photo sets up your plan. Only you can see it.'}</T>
         <Row style={{ marginTop: 18, width: '100%', justifyContent: 'space-around', alignItems: 'center' }}>
           <RoundBtn icon="gallery" onPress={pick} label="Choose from your photos" size={54} bg="rgba(0,0,0,0.45)" />

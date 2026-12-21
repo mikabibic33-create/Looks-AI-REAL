@@ -16,11 +16,12 @@ import { Avatar, weekStats } from './Main';
 /* ---------- Sunday check-in ---------- */
 export function CheckIn() {
   const nav = useNav(); const { height } = useWindowDimensions(); const ins = useSafeAreaInsets();
+  const { st } = useStore();
   const next = addDays(new Date(), (7 - new Date().getDay()) % 7);
   const rows: [IconName, string, string][] = [['sun', 'Face a window for soft, even light', C.amber], ['cam', 'Same spot, same time of day', C.teal], ['lock', 'Your photos stay on your phone', C.text2], ['heart', 'Looks AI never scores or rates faces', C.coral]];
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <Image source={IMG.checkin} style={{ width: '100%', height: height * 0.42 }} resizeMode="cover" />
+      <Image source={st.tips === 'women' ? IMG.checkin : IMG.welcomeM} style={{ width: '100%', height: height * 0.42 }} resizeMode="cover" />
       <View style={{ position: 'absolute', top: ins.top + 8, left: 18 }}><RoundBtn icon="close" onPress={nav.pop} label="Close" bg="rgba(0,0,0,0.35)" /></View>
       <View style={{ flex: 1, marginTop: -30, backgroundColor: C.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 22, paddingTop: 24, paddingBottom: Math.max(ins.bottom, 14) + 8 }}>
         <T v="label">EVERY SUNDAY · NEXT {fmtShort(next).toUpperCase()}</T>

@@ -10,10 +10,13 @@ concurrency:
   group: swift-app-preview
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-15-intel
-    timeout-minutes: 75
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - name: Xcode version
@@ -58,16 +61,25 @@ jobs:
             sleep 3.5
             t 60 xcrun simctl io "$DEV" screenshot --type=jpeg "$F" >/dev/null 2>&1 || say "shot $S timed out"
             if [ -f "$F" ]; then
-              sips -Z 900 -s format jpeg -s formatOptions 55 "$F" --out small.jpg >/dev/null
-              echo "SHOT_BEGIN $(basename "$F")"; base64 -i small.jpg | fold -w 3000; echo "SHOT_END"
+              sips -Z 1000 -s format jpeg -s formatOptions 70 "$F" --out "out/shots/$1-$2.jpg" >/dev/null
+              say "shot $1-$2"
             fi
+            N=$((N+1)); if [ $((N % 8)) -eq 0 ]; then publish; fi
           }
+          N=0
+          publish() {
+            ( cd out && git add -A >/dev/null && git commit -qm "Simulator preview $(date +%H:%M)" >/dev/null 2>&1 && git push -q -f origin HEAD:app-preview-shots >/dev/null 2>&1 ) || say "publish skipped"
+          }
+          mkdir -p out/shots out/vids
+          ( cd out && git init -q && git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com" \
+            && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
+            && git checkout -q -b app-preview-shots )
           # Warm-up launch, the first one is slow.
           t 120 xcrun simctl launch "$DEV" $ID -shot welcome -look aurora >/dev/null 2>&1 || true
           sleep 8
           SCREENS="splash welcome aboutYou yourBody goals looksAreas train firstWeek buildWeek companion photoTips howItWorks frontPhoto photoCheck dayOne analysing faceScan glowUp bestVersion compare zoomOut buildingPlan planReady firstWins firstQuest streak morningTip yourPlan paywall freeTrial trialStarted today meals learn progress standTall allDone checkIn differentWeek water snapMeal typeMeal learnHub supplements skinRoutine browShape treatments progressPhotos weeklyReport compareDates profile settings notifications notifPreviews lockAlarm widgets planBilling"
           for S in $SCREENS; do shot aurora "$S"; done
-          say "aurora done"
+          say "aurora done"; publish
           for S in welcome looksAreas paywall today meals learn progress settings; do shot matcha "$S"; done
           say "matcha done"
           for S in splash zoomOut firstQuest streak morningTip paywall trialStarted today water analysing; do
@@ -78,6 +90,8 @@ jobs:
             t 60 xcrun simctl launch "$DEV" $ID -shot "$S" -look aurora >/dev/null 2>&1 || true
             sleep 9
             kill -INT $REC 2>/dev/null || true; sleep 2; kill -9 $REC 2>/dev/null || true
-            if [ -f "vids/$S.mp4" ]; then echo "VID_BEGIN $S.mp4 $(stat -f%z vids/$S.mp4)"; base64 -i "vids/$S.mp4" | fold -w 3000; echo "VID_END"; fi
+            [ -f "vids/$S.mp4" ] && cp "vids/$S.mp4" out/vids/ && say "video $S"
+            publish
           done
-          say "videos done"; ls shots | wc -l; ls -la vids
+          say "videos done"; ls out/shots | wc -l; ls -la out/vids
+          publish

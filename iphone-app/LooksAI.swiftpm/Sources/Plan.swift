@@ -631,7 +631,7 @@ struct WaterGlass: View {
                 wave.move(to: CGPoint(x: 0, y: y))
                 var x: CGFloat = 0
                 while x <= w {
-                    wave.addLine(to: CGPoint(x: x, y: y + sin(x / 18 + t * 3) * amp))
+                    wave.addLine(to: CGPoint(x: x, y: y + CGFloat(sin(Double(x) / 18 + Double(t) * 3)) * amp))
                     x += 6
                 }
                 wave.addLine(to: CGPoint(x: w, y: h)); wave.addLine(to: CGPoint(x: 0, y: h)); wave.closeSubpath()
@@ -680,7 +680,7 @@ struct StreakView: View {
                         .fill(i % 3 == 0 ? p.deep : (i % 3 == 1 ? p.accent : Color(hex: 0x9FB7B2)))
                         .frame(width: 3, height: 9)
                         .rotationEffect(.radians(a))
-                        .offset(x: confetti ? cos(a) * 130 : 0, y: confetti ? sin(a) * 110 - 10 : 0)
+                        .offset(x: confetti ? CGFloat(cos(a)) * 130 : 0, y: confetti ? CGFloat(sin(a)) * 110 - 10 : 0)
                         .opacity(confetti ? 0.9 : 0)
                 }
                 Flame()

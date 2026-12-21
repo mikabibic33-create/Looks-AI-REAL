@@ -441,7 +441,8 @@ struct FaceScanView: View {
     private let mesh: [CGPoint] = (0..<60).map { i in
         let a = Double(i) * 2.399963
         let r = sqrt(Double(i) / 60.0)
-        return CGPoint(x: 0.5 + 0.36 * r * cos(a), y: 0.52 + 0.42 * r * sin(a))
+        let c: Double = cos(a), s: Double = sin(a)
+        return CGPoint(x: CGFloat(0.5 + 0.36 * r * c), y: CGFloat(0.52 + 0.42 * r * s))
     }
     private let list = ["Brows and eyes", "Skin and redness", "Hair and hairline", "Jaw and puffiness"]
 

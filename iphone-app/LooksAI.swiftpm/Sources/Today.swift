@@ -654,7 +654,7 @@ struct CheckInResultView: View {
                             .frame(width: 46, height: 46).clipShape(Circle())
                             .overlay(Circle().stroke(.white, lineWidth: 2))
                             .shadow(color: p.accent.opacity(done ? 0.7 : 0), radius: 10)
-                            .offset(x: cos(a) * 115, y: sin(a) * 115)
+                            .offset(x: CGFloat(cos(a)) * 115, y: CGFloat(sin(a)) * 115)
                             .scaleEffect(progress > Double(i) / 10 ? 1 : 0.3)
                             .opacity(progress > Double(i) / 10 ? 1 : 0.2)
                     }

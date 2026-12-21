@@ -261,8 +261,9 @@ struct ClockDial: View {
     }
 
     private func point(_ h: Double, r: CGFloat) -> CGPoint {
-        let a = (h / 24 * 360 - 90) * .pi / 180
-        return CGPoint(x: size / 2 + r * cos(a), y: size / 2 + r * sin(a))
+        let a: Double = (h / 24 * 360 - 90) * Double.pi / 180
+        let cx: Double = cos(a), sy: Double = sin(a)
+        return CGPoint(x: size / 2 + r * CGFloat(cx), y: size / 2 + r * CGFloat(sy))
     }
 
     private func handle(for value: Binding<Double>, icon: String) -> some View {
@@ -275,7 +276,7 @@ struct ClockDial: View {
             .position(point(value.wrappedValue, r: size / 2 - 13))
             .gesture(DragGesture().onChanged { g in
                 let dx = g.location.x - size / 2, dy = g.location.y - size / 2
-                var deg = atan2(dy, dx) * 180 / .pi + 90
+                var deg = Double(atan2(Double(dy), Double(dx))) * 180 / Double.pi + 90
                 if deg < 0 { deg += 360 }
                 let h = (deg / 360 * 24).rounded()
                 if h != value.wrappedValue { Haptics.tap() }

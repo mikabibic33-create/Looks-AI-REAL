@@ -431,8 +431,16 @@ struct CheckEstimateView: View {
         ("Spaghetti", "cups", 220, 8), ("Beef and tomato sauce", "cup", 280, 22),
         ("Parmesan", "tbsp", 22, 2), ("Basil", "leaves", 0, 0)
     ]
-    private var kcal: Int { Int(zip(items, amounts).map { $0.0.2 * $1 }.reduce(0, +)) }
-    private var protein: Int { Int(zip(items, amounts).map { $0.0.3 * $1 }.reduce(0, +)) }
+    private var kcal: Int {
+        var total: Double = 0
+        for i in items.indices { total += items[i].2 * amounts[i] }
+        return Int(total)
+    }
+    private var protein: Int {
+        var total: Double = 0
+        for i in items.indices { total += items[i].3 * amounts[i] }
+        return Int(total)
+    }
 
     var body: some View {
         ZStack(alignment: .top) {

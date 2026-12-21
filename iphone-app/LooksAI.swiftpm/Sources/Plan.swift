@@ -625,7 +625,8 @@ struct WaterGlass: View {
                 ctx.fill(glass, with: .linearGradient(Gradient(colors: [.white.opacity(0.55), .white.opacity(0.15), .white.opacity(0.45)]),
                                                      startPoint: CGPoint(x: 0, y: 0), endPoint: CGPoint(x: w, y: 0)))
                 // Water
-                let y = bot - (bot - top - 10) * level
+                let fill: CGFloat = CGFloat(level)
+                let y: CGFloat = bot - (bot - top - 10) * fill
                 let amp: CGFloat = (level > 0.02 && level < 0.99) ? 5 : 2
                 var wave = Path()
                 wave.move(to: CGPoint(x: 0, y: y))

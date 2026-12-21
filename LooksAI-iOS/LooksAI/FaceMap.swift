@@ -47,6 +47,7 @@ struct FaceMapResult: Codable {
     var brows: String               // full, medium, light_or_sparse
     var browsUneven: Bool
     var skin: [String]              // redness, shine, dark_under_eyes
+    var debug: String? = nil        // screenshot runs only
 
     var allPoints: [CGPoint] { regions.flatMap(\.points) }
     func region(_ n: String) -> [CGPoint] { regions.first { $0.name == n }?.points ?? [] }
@@ -72,7 +73,22 @@ enum FaceMapper {
             let q = (quality.results ?? []).first.flatMap { $0.faceCaptureQuality }.map(Double.init)
             var modern: [String: [CGPoint]]? = nil
             if #available(iOS 18.0, *) { modern = await modernPoints(cg, size: size) }
-            let result = build(face: face, lm: lm, size: size, count: faces.count, quality: q, cg: cg, modern: modern)
+            var result = build(face: face, lm: lm, size: size, count: faces.count, quality: q, cg: cg, modern: modern)
+            if Shot.active {
+                func mm(_ p: [CGPoint]) -> String {
+                    let xs = p.map(\.x), ys = p.map(\.y)
+                    return String(format: "x%.0f-%.0f y%.0f-%.0f", xs.min() ?? -1, xs.max() ?? -1, ys.min() ?? -1, ys.max() ?? -1)
+                }
+                let r2 = VNDetectFaceLandmarksRequest()
+                r2.revision = VNDetectFaceLandmarksRequestRevision2
+                let h2 = VNImageRequestHandler(cgImage: cg, orientation: .up)
+                var rev2 = "rev2 err"
+                if (try? h2.perform([r2])) != nil, let f2 = r2.results?.first, let c2 = f2.landmarks?.faceContour {
+                    let n = c2.normalizedPoints
+                    rev2 = String(format: "rev2 norm x%.2f-%.2f y%.2f-%.2f", n.map(\.x).min() ?? 0, n.map(\.x).max() ?? 0, n.map(\.y).min() ?? 0, n.map(\.y).max() ?? 0)
+                }
+                result.debug = "img \(Int(size.width))x\(Int(size.height)) rect \(mm([result.faceRect.origin, CGPoint(x: result.faceRect.maxX, y: result.faceRect.maxY)]))\nroll \(Int(result.roll)) yaw \(Int(result.yaw)) pitch \(Int(result.pitch))\nmodern contour \(mm(modern?["contour"] ?? [])) eyes \(mm((modern?["leftPupil"] ?? []) + (modern?["rightPupil"] ?? [])))\nused contour \(mm(result.region("contour"))) eyes \(mm(result.region("leftPupil") + result.region("rightPupil")))\n\(rev2)"
+            }
             return (result, img)
         }.value
     }

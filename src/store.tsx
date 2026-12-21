@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { DEFAULT_WEEK, QUESTS } from './data';
+import { askNotifications, syncReminders } from './device';
 
 export type Meal = { id: string; date: string; time: string; label: string; name: string; items: { n: string; p: number; c: number }[]; veg: number; photo?: string };
 export type Photo = { uri: string; date: string; demo?: boolean };
@@ -76,6 +77,8 @@ type Ctx = {
   addXP: (n: number) => void;
   logMeal: (m: Omit<Meal, 'id' | 'date' | 'time'>) => void;
   addPhoto: (uri: string, demo?: boolean) => void;
+  /** Asks for notification permission (from a tap), then schedules every reminder that is switched on. */
+  enableReminders: () => Promise<boolean>;
   reset: () => void;
 };
 
@@ -113,6 +116,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     clearTimeout(saveT.current);
     saveT.current = setTimeout(() => { AsyncStorage.setItem(KEY, JSON.stringify(st)).catch(() => {}); }, 250);
   }, [st, ready]);
+
+  // Keep scheduled reminders in step with the settings that drive them.
+  const remKey = JSON.stringify([st.onboarded, st.tip, st.alarm, st.notif, st.quiet]);
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => { syncReminders(stRef.current); }, 600);
+    return () => clearTimeout(t);
+  }, [remKey, ready]);
+  const enableReminders = useCallback(async () => {
+    const ok = await askNotifications();
+    if (ok) await syncReminders(stRef.current);
+    return ok;
+  }, []);
 
   const set = useCallback((p: Partial<State> | ((s: State) => Partial<State>)) => {
     setSt(s => ({ ...s, ...(typeof p === 'function' ? p(s) : p) }));
@@ -172,9 +188,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setSt(s => ({ ...s, photos: [...s.photos, { uri, date: dayKey(), demo }] }));
   }, []);
 
-  const reset = useCallback(() => { setSt(initial); AsyncStorage.removeItem(KEY).catch(() => {}); }, []);
+  const reset = useCallback(() => { setSt(initial); AsyncStorage.removeItem(KEY).catch(() => {}); syncReminders(initial); }, []);
 
-  const value = useMemo(() => ({ st, ready, set, today, completeQuest, uncompleteQuest, addWater, addXP, logMeal, addPhoto, reset }), [st, ready]);
+  const value = useMemo(() => ({ st, ready, set, today, completeQuest, uncompleteQuest, addWater, addXP, logMeal, addPhoto, enableReminders, reset }), [st, ready]);
   return <Store.Provider value={value}>{children}</Store.Provider>;
 }
 

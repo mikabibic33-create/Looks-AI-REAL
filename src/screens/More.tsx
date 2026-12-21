@@ -7,11 +7,9 @@ import { C, R, font, native } from '../theme';
 import { useNav } from '../nav';
 import { WD, MONTHS, addDays, dayKey, fmtShort, fmtTime, levelFor, liveStreak, nowTime, parseKey, useStore, weekStart } from '../store';
 import { DISHES, FIRST_WINS, FOODS, IMG, PLAN_WEEKS, QUESTS, QUOTES, ROUTINES, WORK_ON, photoSrc } from '../data';
-import { cancelReminder, scheduleDaily } from '../device';
 import {
   Bar, Btn, Card, CheckDot, Confetti, FadeUp, Glow, Icon, IconName, IconTile, ListRow, NavBar, Pill, Press, Ring, Row, RoundBtn,
-  Screen, Segmented, Spinner, Stepper, T, Toggle, XPFloat, haptic, isReduced, setReduceMotion, useTween,
-} from '../ui';
+  Screen, Segmented, Spinner, Stepper, T, Toggle, XPFloat, haptic, isReduced, setReduceMotion, useTween, FILL } from '../ui';
 import { FaceSlider, Orbit, TimePill } from './Onboarding2';
 import { Avatar, weekStats } from './Main';
 
@@ -161,7 +159,7 @@ export function MealCheck({ params }: { params: { photo: string } }) {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
         <View style={{ height: 300 }}>
-          <Image source={photoSrc(params.photo)} style={StyleSheet.absoluteFill as any} resizeMode="cover" />
+          <Image source={photoSrc(params.photo)} style={FILL as any} resizeMode="cover" />
           <LinearGradient colors={['rgba(5,9,10,0.4)', 'rgba(5,9,10,0)', C.bg]} locations={[0, 0.4, 1]} style={StyleSheet.absoluteFill} />
           <View style={{ position: 'absolute', top: ins.top + 8, left: 18 }}><RoundBtn icon="back" onPress={nav.pop} label="Back" bg="rgba(0,0,0,0.35)" /></View>
           <View style={{ position: 'absolute', left: 22, bottom: 8 }}><T v="label">{label.toUpperCase()} · {nowTime()}</T><Text style={[font.h1, { fontSize: 28 }]}>{dish.name}</Text></View>
@@ -214,7 +212,7 @@ export function SkinType({ params }: { params: { type?: string } }) {
     <Screen scroll>
       <NavBar title="Skin" onBack={nav.pop} />
       <View style={{ height: 200, borderRadius: 22, overflow: 'hidden' }}>
-        <Image source={IMG.moisturise} style={StyleSheet.absoluteFill as any} resizeMode="cover" />
+        <Image source={IMG.moisturise} style={FILL as any} resizeMode="cover" />
         <LinearGradient colors={['rgba(5,9,10,0.05)', 'rgba(5,9,10,0.85)']} style={StyleSheet.absoluteFill} />
         <View style={{ position: 'absolute', top: 12, left: 12 }}><Pill text="From your answers" icon="spark" bg="rgba(0,0,0,0.45)" /></View>
         <View style={{ position: 'absolute', left: 16, bottom: 14 }}><T v="small" style={{ color: C.text2 }}>Your skin type</T><Text style={[font.h1, { fontSize: 30, textTransform: 'capitalize' } as any]}>{t === 'combo' ? 'Combination' : t}</Text></View>
@@ -314,7 +312,7 @@ export function FaceScan() {
   const labels = [{ t: 'Brows', x: cx - 120, y: cy - 110 }, { t: 'Under eyes', x: cx - 150, y: cy - 55 }, { t: 'Skin', x: cx + 60, y: cy - 20 }, { t: 'Jaw line', x: cx + 50, y: cy + 110 }];
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
-      <Image source={photo ? photoSrc(photo.uri) : IMG.day1} style={StyleSheet.absoluteFill as any} resizeMode="cover" />
+      <Image source={photo ? photoSrc(photo.uri) : IMG.day1} style={FILL as any} resizeMode="cover" />
       <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(5,9,10,0.25)' }]} />
       <Svg width={width} height={height} style={StyleSheet.absoluteFill as any}>
         {dots.slice(0, shown).map((d, i) => <Circle key={i} cx={d.x} cy={d.y} r={d.r === 1 ? 2.2 : 1.6} fill={i % 5 ? 'rgba(255,255,255,0.75)' : C.lime} />)}
@@ -531,8 +529,8 @@ export function Settings() {
 
 /* ---------- Notifications ---------- */
 export function Notifications() {
-  const nav = useNav(); const { st, set } = useStore();
-  const tog = (k: string) => (v: boolean) => set(s => ({ notif: { ...s.notif, [k]: v } }));
+  const nav = useNav(); const { st, set, enableReminders } = useStore();
+  const tog = (k: string) => (v: boolean) => { set(s => ({ notif: { ...s.notif, [k]: v } })); if (v) enableReminders(); };
   const Row2 = ({ icon, col, t, r, k, on, onChange, last }: { icon: IconName; col: string; t: string; r?: string; k?: string; on: boolean; onChange: (v: boolean) => void; last?: boolean }) => (
     <Row style={{ paddingVertical: 12, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: C.border }} gap={12}>
       <IconTile name={icon} color={col} size={34} /><Text style={{ color: '#fff', fontSize: 16, flex: 1 }}>{t}</Text>{r ? <T v="small" style={{ fontSize: 14 }}>{r}</T> : null}<Toggle on={on} onChange={onChange} label={t} />
@@ -543,10 +541,10 @@ export function Notifications() {
       <NavBar title="Notifications" onBack={nav.pop} />
       <T v="over" style={{ marginBottom: 8 }}>YOUR DAY</T>
       <Card style={{ paddingVertical: 2 }}>
-        <Row2 icon="sun" col={C.amber} t="Morning tip" r={fmtTime(st.tip.h, st.tip.m)} on={st.tip.on} onChange={async v => { set(s => ({ tip: { ...s.tip, on: v } })); if (v) await scheduleDaily('morning-tip', st.tip.h, st.tip.m, 'Good morning from Looks AI', 'One short tip and today’s quests are ready.'); else cancelReminder('morning-tip'); }} />
+        <Row2 icon="sun" col={C.amber} t="Morning tip" r={fmtTime(st.tip.h, st.tip.m)} on={st.tip.on} onChange={v => { set(s => ({ tip: { ...s.tip, on: v } })); if (v) enableReminders(); }} />
         <Row2 icon="fork" col={C.lime} t="Meal reminders" r="3 a day" on={st.notif.meals} onChange={tog('meals')} />
         <Row2 icon="book" col={C.teal} t="Lesson nudge" r="Noon" on={st.notif.lesson} onChange={tog('lesson')} />
-        <Row2 icon="flame" col={C.amber} t="Streak saver" r="8:00 PM" on={st.notif.streak} onChange={async v => { tog('streak')(v); if (v) await scheduleDaily('streak-saver', 20, 0, 'Keep your streak', 'One quick quest keeps your streak going.'); else cancelReminder('streak-saver'); }} last />
+        <Row2 icon="flame" col={C.amber} t="Streak saver" r="8:00 PM" on={st.notif.streak} onChange={tog('streak')} last />
       </Card>
       <T v="over" style={{ marginTop: 20, marginBottom: 8 }}>YOUR WEEK</T>
       <Card style={{ paddingVertical: 2 }}>
@@ -566,16 +564,16 @@ export function Notifications() {
 
 /* ---------- Alarm settings, alarm, good morning ---------- */
 export function AlarmSettings() {
-  const nav = useNav(); const { st, set } = useStore();
+  const nav = useNav(); const { st, set, enableReminders } = useStore();
   const a = st.alarm;
   const upd = (p: Partial<typeof a>) => set(s => ({ alarm: { ...s.alarm, ...p } }));
-  const toggles: [keyof typeof a, string, string][] = [['quote', 'Quote on wake-up', 'A short line with your alarm'], ['sunrise', 'Gentle sunrise sound', 'Gets louder over 60 seconds'], ['plan', 'Good-morning plan', 'Today’s 3 wins after you stop the alarm'], ['lightsOut', 'Lights-out reminder', `${fmtTime((a.h + 15) % 24, a.m)}, so you get 8 hours`]];
-  const save = async (on: boolean) => { upd({ on }); if (on) await scheduleDaily('morning-alarm', a.h, a.m, 'Good morning', `“${QUOTES[0]}” Up first: 2-min skin routine`); else cancelReminder('morning-alarm'); };
+  const toggles: [keyof typeof a, string, string][] = [['quote', 'Quote on wake-up', 'A short line with your alarm'], ['sunrise', 'Gentle sunrise sound', 'Gets louder over 60 seconds'], ['plan', 'Good-morning plan', 'Today’s 3 wins after you stop the alarm'], ['lightsOut', 'Lights-out reminder', `${fmtTime((a.h + 16) % 24, a.m)}, so you get 8 hours`]];
+  const save = (on: boolean) => { upd({ on }); if (on) enableReminders(); };
   return (
     <Screen scroll>
       <NavBar title="Morning alarm" onBack={nav.pop} />
       <View style={{ height: 190, borderRadius: 22, overflow: 'hidden' }}>
-        <Image source={IMG.sunriseRoom} style={StyleSheet.absoluteFill as any} resizeMode="cover" />
+        <Image source={IMG.sunriseRoom} style={FILL as any} resizeMode="cover" />
         <LinearGradient colors={['rgba(5,9,10,0.1)', 'rgba(5,9,10,0.85)']} style={StyleSheet.absoluteFill} />
         <View style={{ position: 'absolute', top: 12, left: 12 }}><Pill text="WAKE WITH LOOKS AI" icon="clock" color={C.limeText} bg={C.lime} border={C.lime} /></View>
         <View style={{ position: 'absolute', left: 16, bottom: 12, right: 16 }}>
@@ -616,7 +614,7 @@ export function AlarmPreview() {
   useEffect(() => { if (!isReduced()) Animated.spring(drop, { toValue: 1, useNativeDriver: native, speed: 6, bounciness: 8, delay: 500 } as any).start(); }, []);
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
-      <Image source={IMG.bedroomDawn} style={StyleSheet.absoluteFill as any} resizeMode="cover" />
+      <Image source={IMG.bedroomDawn} style={FILL as any} resizeMode="cover" />
       <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.35)' }]} />
       <View style={{ alignItems: 'center', paddingTop: ins.top + 40 }}>
         <Text style={{ color: '#fff', fontSize: 20, fontWeight: '600' }}>{WD[now.getDay()]}, {MONTHS[now.getMonth()]} {now.getDate()}</Text>

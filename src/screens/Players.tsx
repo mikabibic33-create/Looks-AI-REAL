@@ -6,7 +6,7 @@ import { C, R, font, native } from '../theme';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { IMG, LESSONS, NECK_CUES, NECK_MOVES, QUESTS, SKIN_STEPS, STAND_CUES } from '../data';
-import { Btn, Card, Confetti, FadeUp, Icon, Pill, Press, Ring, Row, RoundBtn, T, Tag, XPFloat, haptic, isReduced, useTween } from '../ui';
+import { Btn, Card, Confetti, FadeUp, Icon, Pill, Press, Ring, Row, RoundBtn, T, Tag, XPFloat, haptic, isReduced, useTween, FILL } from '../ui';
 import { WaterGlass } from './Onboarding2';
 
 /** Counts down while running; calls onEnd once at zero. */
@@ -60,7 +60,7 @@ export function StandTall({ params }: { params: { questId?: string } }) {
   const cue = STAND_CUES[i];
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <Image source={IMG.standTall} style={[StyleSheet.absoluteFill as any, { height: height * 0.72 }]} resizeMode="cover" />
+      <Image source={IMG.standTall} style={[FILL as any, { height: height * 0.72 }]} resizeMode="cover" />
       <LinearGradient colors={['rgba(5,9,10,0.6)', 'rgba(5,9,10,0)', 'rgba(5,9,10,0.75)', C.bg]} locations={[0, 0.2, 0.5, 0.72]} style={StyleSheet.absoluteFill} />
       <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 20 }}>
         <Row style={{ justifyContent: 'space-between' }}><Tag text="STAND TALL · 1 MIN" /><RoundBtn icon="close" onPress={nav.pop} label="Close" bg="rgba(0,0,0,0.35)" /></Row>
@@ -105,7 +105,7 @@ export function NeckReset({ params }: { params: { questId?: string } }) {
   const finish = useFinishQuest(params?.questId);
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <Image source={IMG.neckStretch} style={[StyleSheet.absoluteFill as any, { height: height * 0.62 }]} resizeMode="cover" />
+      <Image source={IMG.neckStretch} style={[FILL as any, { height: height * 0.62 }]} resizeMode="cover" />
       <LinearGradient colors={['rgba(5,9,10,0.5)', 'rgba(5,9,10,0)', 'rgba(5,9,10,0.85)', C.bg]} locations={[0, 0.2, 0.45, 0.62]} style={StyleSheet.absoluteFill} />
       <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 20 }}>
         <Row style={{ justifyContent: 'space-between' }}><Tag text="NECK RESET · 2 MIN" /><RoundBtn icon="close" onPress={nav.pop} label="Close" bg="rgba(0,0,0,0.35)" /></Row>
@@ -206,7 +206,7 @@ export function Lesson({ params }: { params: { id: string; questId?: string } })
   const nextLesson = LESSONS[(LESSONS.indexOf(lesson) + 1) % LESSONS.length];
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
-      <Animated.Image source={lesson.img} resizeMode="cover" style={[StyleSheet.absoluteFill as any, { transform: [{ scale: kb.interpolate({ inputRange: [0, 1], outputRange: [1.02, 1.12] }) }, { translateX: kb.interpolate({ inputRange: [0, 1], outputRange: [0, -14] }) }] }]} />
+      <Animated.Image source={lesson.img} resizeMode="cover" style={[FILL as any, { transform: [{ scale: kb.interpolate({ inputRange: [0, 1], outputRange: [1.02, 1.12] }) }, { translateX: kb.interpolate({ inputRange: [0, 1], outputRange: [0, -14] }) }] }]} />
       <LinearGradient colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)', 'rgba(5,9,10,0.75)', 'rgba(5,9,10,0.97)']} locations={[0, 0.2, 0.55, 0.85]} style={StyleSheet.absoluteFill} />
       <View style={{ paddingTop: ins.top + 8, paddingHorizontal: 20 }}>
         <Row gap={6}>{lesson.steps.map((_, k) => <View key={k} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.3)', overflow: 'hidden' }}><View style={{ height: 4, width: `${k < i ? 100 : k === i ? (1 - left / step.secs) * 100 : 0}%`, backgroundColor: C.lime }} /></View>)}</Row>

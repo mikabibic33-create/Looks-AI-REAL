@@ -9,11 +9,10 @@ import { C, R, font, native } from '../theme';
 import { useNav } from '../nav';
 import { addDays, dayKey, fmtShort, fmtTime, useStore } from '../store';
 import { AREA_PLAN, AREAS, IMG, MUSCLES, photoSrc } from '../data';
-import { keepPhoto, scheduleDaily } from '../device';
+import { keepPhoto } from '../device';
 import {
   Btn, Card, CheckDot, Confetti, FadeUp, Icon, IconName, IconTile, LogoMark, Pill, Press, Ring, Row, RoundBtn, Screen, Spinner,
-  StepBar, T, Toggle, XPFloat, haptic, isReduced, useTween,
-} from '../ui';
+  StepBar, T, Toggle, XPFloat, haptic, isReduced, useTween, FILL } from '../ui';
 import { STEPS, Title, useNext } from './Onboarding1';
 
 /* ---------- How it works ---------- */
@@ -31,7 +30,7 @@ export function HowItWorks() {
       {items.map((it, i) => (
         <FadeUp key={it.n} delay={i * 120} style={{ marginBottom: 16 }}>
           <View style={{ height: 150, borderRadius: 22, overflow: 'hidden', backgroundColor: '#111' }}>
-            <Image source={it.img} style={StyleSheet.absoluteFill as any} resizeMode="cover" />
+            <Image source={it.img} style={FILL as any} resizeMode="cover" />
             <LinearGradient colors={['rgba(5,9,10,0.1)', 'rgba(5,9,10,0.85)']} style={StyleSheet.absoluteFill} />
             <View style={styles.num}><Text style={{ color: C.limeText, fontWeight: '800' }}>{it.n}</Text></View>
             <Text style={[font.h2, { position: 'absolute', left: 18, bottom: 16 }]}>{it.t}</Text>
@@ -62,7 +61,7 @@ export function PhotoTips() {
             {tips.slice(r, r + 2).map((t, i) => (
               <FadeUp key={t.t} delay={(r + i) * 90} style={{ flex: 1 }}>
                 <View style={{ aspectRatio: 0.83, borderRadius: 20, overflow: 'hidden', backgroundColor: '#222' }}>
-                  <Image source={t.img} style={StyleSheet.absoluteFill as any} resizeMode="cover" />
+                  <Image source={t.img} style={FILL as any} resizeMode="cover" />
                   <View style={{ position: 'absolute', top: 8, left: 8, width: 30, height: 30, borderRadius: 15, backgroundColor: t.ok ? C.lime : C.coral, alignItems: 'center', justifyContent: 'center' }}>
                     <Icon name={t.ok ? 'check' : 'close'} size={17} color={t.ok ? C.limeText : '#fff'} />
                   </View>
@@ -162,7 +161,7 @@ export function Camera({ params }: { params: { purpose?: 'onboarding' | 'sunday'
       {perm?.granted ? (
         <CameraView ref={cam} style={StyleSheet.absoluteFill} facing={facing} onCameraReady={() => setReady(true)} mirror={facing === 'front'} />
       ) : <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}><Spinner /></View>}
-      {ghost ? <Image source={photoSrc(ghost.uri)} style={[StyleSheet.absoluteFill as any, { opacity: 0.28 }]} resizeMode="cover" /> : null}
+      {ghost ? <Image source={photoSrc(ghost.uri)} style={[FILL as any, { opacity: 0.28 }]} resizeMode="cover" /> : null}
       {!meal ? (
         <Svg width={width} height={height} style={StyleSheet.absoluteFill as any} pointerEvents="none">
           <Defs><ClipPath id="o"><Ellipse cx={width / 2} cy={oy + oh / 2} rx={ow / 2} ry={oh / 2} /></ClipPath></Defs>
@@ -273,7 +272,7 @@ export function PhotoRetake() {
 /* ---------- Step 9: Your day-one photo ---------- */
 export function DayOne({ params }: { params: { uri: string; demo?: boolean } }) {
   const nav = useNav();
-  const { st, set, addPhoto } = useStore();
+  const { st, set, addPhoto, enableReminders } = useStore();
   const save = () => {
     addPhoto(params.uri, params.demo);
     nav.push('Building');
@@ -287,7 +286,7 @@ export function DayOne({ params }: { params: { uri: string; demo?: boolean } }) 
       <Title over={`STEP 9 OF ${STEPS}`} title="Your day-one photo" sub="One front photo. Retake it each Sunday to see what changes." />
       <FadeUp style={{ alignSelf: 'center' }}>
         <View style={{ width: 200, height: 260, borderRadius: 24, overflow: 'hidden', backgroundColor: '#222' }}>
-          <Image source={photoSrc(params.uri)} style={StyleSheet.absoluteFill as any} resizeMode="cover" />
+          <Image source={photoSrc(params.uri)} style={FILL as any} resizeMode="cover" />
           <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.7)']} style={StyleSheet.absoluteFill} />
           <View style={{ position: 'absolute', top: 10, left: 10 }}><CheckDot on size={30} ring={false} /></View>
           <Text style={{ position: 'absolute', left: 14, bottom: 12, color: '#fff', fontWeight: '700' }}>Front · {fmtShort(new Date())}</Text>
@@ -299,7 +298,7 @@ export function DayOne({ params }: { params: { uri: string; demo?: boolean } }) 
         <Row style={{ paddingVertical: 10 }} gap={12}>
           <IconTile name="cal" />
           <View style={{ flex: 1 }}><T v="h3" style={{ fontSize: 16 }}>Remind me every Sunday</T><T v="small">9:00 AM, same light as today</T></View>
-          <Toggle on={st.photoReminder} onChange={v => { set({ photoReminder: v }); if (v) scheduleWeeklySunday(); }} label="Remind me every Sunday" />
+          <Toggle on={st.notif.checkin} onChange={v => { set(s => ({ photoReminder: v, notif: { ...s.notif, checkin: v } })); if (v) enableReminders(); }} label="Remind me every Sunday" />
         </Row>
         <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: C.border }} />
         <Row style={{ paddingVertical: 10 }} gap={12}>
@@ -311,7 +310,6 @@ export function DayOne({ params }: { params: { uri: string; demo?: boolean } }) 
     </Screen>
   );
 }
-function scheduleWeeklySunday() { /* Weekly Sunday reminder is set up from Notifications in Profile. */ }
 
 /* ---------- Building your plan: ring counts 0 to 100, steps tick ---------- */
 export function Building() {
@@ -625,11 +623,11 @@ export function TimePill({ h, m, onChange }: { h: number; m: number; onChange: (
 }
 export function MorningTip() {
   const nav = useNav();
-  const { st, set } = useStore();
+  const { st, set, enableReminders } = useStore();
   const [h, setH] = useState(st.tip.h); const [m, setM] = useState(st.tip.m);
   const yes = async () => {
     set({ tip: { on: true, h, m } });
-    await scheduleDaily('morning-tip', h, m, 'Good morning from Looks AI', 'One short tip and today’s quests are ready.');
+    await enableReminders();
     nav.push('Saved');
   };
   return (
@@ -721,9 +719,9 @@ export function FaceSlider({ height = 300, left = IMG.day1, right = IMG.week8, l
   return (
     <View onLayout={e => setW(e.nativeEvent.layout.width)} style={{ height, overflow: 'hidden', borderRadius: radius, backgroundColor: '#000' }} {...pan.panHandlers}
       accessible accessibilityLabel={`Slide to compare ${leftLabel} and ${rightLabel}`} accessibilityRole="adjustable">
-      <Image source={left} style={StyleSheet.absoluteFill as any} resizeMode="cover" />
+      <Image source={left} style={FILL as any} resizeMode="cover" />
       <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, right: 0, left: x, overflow: 'hidden' }}>
-        <Animated.Image source={right} resizeMode="cover" style={{ position: 'absolute', top: 0, bottom: 0, width: w, right: 0 }} />
+        <Animated.Image source={right} resizeMode="cover" style={{ position: 'absolute', top: 0, bottom: 0, width: w, height: '100%', right: 0 }} />
       </Animated.View>
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, width: 2, marginLeft: -1, backgroundColor: '#fff', transform: [{ translateX: x }] }}>
         <View style={{ position: 'absolute', top: height / 2 - 20, left: -19, width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}>

@@ -6,7 +6,7 @@ import { C, R, font, native } from '../theme';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { AREAS, DAILY_GOALS, DAYS, DAY_PRESETS, FACE_SHAPES, GOALS, HAIR_TYPES, IMG, MUSCLES, SKIN_TYPES } from '../data';
-import { Btn, CheckDot, FadeUp, Icon, IconName, LogoMark, Press, Row, Screen, Segmented, StepBar, T, Toggle, haptic, isReduced } from '../ui';
+import { Btn, CheckDot, FadeUp, Icon, IconName, LogoMark, Press, Row, Screen, Segmented, StepBar, T, Toggle, haptic, isReduced, FILL } from '../ui';
 
 export const STEPS = 9;
 export const ONB = ['About', 'Body', 'Goals', 'Areas', 'Features', 'Muscles', 'Week', 'DailyGoal', 'HowItWorks', 'PhotoTips', 'Camera', 'DayOne', 'Building', 'Ready', 'FirstWeek', 'FirstQuest', 'Streak', 'MorningTip', 'Saved', 'Paywall'];
@@ -144,7 +144,8 @@ export function Body() {
   const { st, set } = useStore();
   const imp = st.units === 'imperial';
   const h = st.heightCm, w = st.weightKg;
-  const hTxt = imp ? `${Math.floor(h / 30.48)}'${Math.round((h / 2.54) % 12)}"` : String(h);
+  const totalIn = Math.round(h / 2.54);
+  const hTxt = imp ? `${Math.floor(totalIn / 12)}'${totalIn % 12}"` : String(h);
   const wTxt = imp ? String(Math.round(w * 2.2046)) : String(w);
   const ACT = ['Low', 'Some', 'Active', 'Very'];
   const ACT_SUB = ['Low: mostly sitting, little exercise.', 'Some: you walk or train 1 to 2 days a week.', 'Active: you train or walk a lot, 3 to 4 days a week.', 'Very: hard training 5 or more days a week.'];
@@ -194,12 +195,12 @@ export function PhotoTile({ img, title, sub, on, onPress, icon, height = 150 }: 
   return (
     <Pressable onPress={press} style={{ flex: 1 }} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={title}>
       <Animated.View style={[styles.tile, { height, borderColor: on ? C.lime : 'transparent', transform: [{ scale: pop }] }]}>
-        <Image source={img} style={StyleSheet.absoluteFill as any} resizeMode="cover" />
+        <Image source={img} style={FILL as any} resizeMode="cover" />
         <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(5,9,10,0.92)']} locations={[0.35, 1]} style={StyleSheet.absoluteFill} />
         {icon ? <View style={styles.tileIcon}><Icon name={icon} size={18} color="#fff" /></View> : null}
         <View style={{ position: 'absolute', top: 10, right: 10 }}><CheckDot on={on} size={28} /></View>
         <View style={{ position: 'absolute', left: 12, right: 10, bottom: 10 }}>
-          <Text style={{ color: '#fff', fontSize: 17, fontWeight: '800' }} numberOfLines={1}>{title}</Text>
+          <Text style={{ color: '#fff', fontSize: 16, fontWeight: '800', lineHeight: 19 }} numberOfLines={2}>{title}</Text>
           {sub ? <Text style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12, marginTop: 2 }} numberOfLines={1}>{sub}</Text> : null}
         </View>
       </Animated.View>

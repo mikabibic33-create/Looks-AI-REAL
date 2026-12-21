@@ -6,7 +6,7 @@ import { C, R, font, native } from '../theme';
 import { useNav } from '../nav';
 import { WD, MONTHS, addDays, dayKey, fmtShort, levelFor, liveStreak, parseKey, useStore, weekStart } from '../store';
 import { GOALS, IMG, LESSONS, QUESTS, QUOTES, WORK_ON, AREAS, Quest, photoSrc } from '../data';
-import { Bar, Btn, Card, CheckDot, FadeUp, Glow, Icon, IconName, IconTile, Pill, Press, Ring, Row, RoundBtn, Segmented, T, XPFloat, haptic, isReduced, useTween } from '../ui';
+import { Bar, Btn, Card, CheckDot, FadeUp, Glow, Icon, IconName, IconTile, Pill, Press, Ring, Row, RoundBtn, Segmented, T, XPFloat, haptic, isReduced, useTween, FILL } from '../ui';
 import { FaceSlider } from './Onboarding2';
 
 /* ---------- tabs ---------- */
@@ -222,7 +222,7 @@ function UpNext({ img, tag, title, sub, onPress }: { img: any; tag: string; titl
   return (
     <Press onPress={onPress} accessibilityLabel={title}>
       <View style={{ width: 220, height: 200, borderRadius: 22, overflow: 'hidden', backgroundColor: '#111' }}>
-        <Image source={img} style={StyleSheet.absoluteFill as any} resizeMode="cover" />
+        <Image source={img} style={FILL as any} resizeMode="cover" />
         <LinearGradient colors={['rgba(5,9,10,0.05)', 'rgba(5,9,10,0.9)']} style={StyleSheet.absoluteFill} />
         <View style={{ position: 'absolute', top: 12, left: 12, backgroundColor: C.lime, borderRadius: R.pill, paddingHorizontal: 10, paddingVertical: 5 }}><Text style={{ color: C.limeText, fontWeight: '800', fontSize: 11 }}>{tag}</Text></View>
         <View style={{ position: 'absolute', left: 14, right: 12, bottom: 12 }}>
@@ -249,7 +249,7 @@ export function Meals() {
     <TabScreen>
       <T v="over">{fmtShort(new Date()).toUpperCase()} · TODAY</T>
       <Text style={[font.h1, { marginTop: 4, marginBottom: 14 }]}>Meals</Text>
-      <Row gap={10}>
+      <Row gap={10} style={{ alignItems: 'stretch' }}>
         {[{ v: `${protein} g`, l: `protein of ${proteinTarget}` }, { v: String(cal), l: `calories of ${calTarget}` }, { v: String(veg), l: 'veg of 3' }].map(x => (
           <Card key={x.l} style={{ flex: 1, padding: 14 }}>
             <Text style={{ color: C.lime, fontSize: 24, fontWeight: '800' }}>{x.v}</Text>
@@ -304,7 +304,7 @@ export function Learn() {
       <Text style={[font.h1, { marginTop: 4, marginBottom: 14 }]}>Learn</Text>
       <Press onPress={() => nav.push('SkinType', { type: skin })} accessibilityLabel="Your skin routine">
         <View style={{ height: 190, borderRadius: 22, overflow: 'hidden', backgroundColor: '#111' }}>
-          <Image source={IMG.moisturise} style={StyleSheet.absoluteFill as any} resizeMode="cover" />
+          <Image source={IMG.moisturise} style={FILL as any} resizeMode="cover" />
           <LinearGradient colors={['rgba(5,9,10,0.1)', 'rgba(5,9,10,0.9)']} style={StyleSheet.absoluteFill} />
           <View style={{ position: 'absolute', top: 12, left: 12 }}><Pill text="From your answers" icon="spark" bg="rgba(0,0,0,0.45)" /></View>
           <View style={{ position: 'absolute', left: 16, bottom: 14 }}>
@@ -393,7 +393,7 @@ function ThisWeek() {
           </View>
         </Row>
       </Card>
-      <Row gap={10} style={{ marginTop: 12 }}>
+      <Row gap={10} style={{ marginTop: 12, alignItems: 'stretch' }}>
         {[{ v: w.meals, l: 'meals logged' }, { v: st.lessonsDone.length, l: 'lessons' }, { v: w.kept, l: 'quests' }].map(x => (
           <Card key={x.l} style={{ flex: 1, padding: 14 }}><Text style={{ color: C.lime, fontSize: 30, fontWeight: '800' }}>{x.v}</Text><T v="small">{x.l}</T></Card>
         ))}
@@ -476,7 +476,7 @@ function PhotosTab() {
         <Row gap={10} style={{ flexWrap: 'wrap' }}>
           {st.photos.map((p, i) => (
             <View key={i} style={{ width: '31%', aspectRatio: 0.75, borderRadius: 16, overflow: 'hidden', borderWidth: i === st.photos.length - 1 ? 2 : 0, borderColor: C.lime }}>
-              <Image source={photoSrc(p.uri)} style={StyleSheet.absoluteFill as any} />
+              <Image source={photoSrc(p.uri)} style={FILL as any} />
               <LinearGradient colors={['rgba(0,0,0,0)', 'rgba(0,0,0,0.75)']} style={StyleSheet.absoluteFill} />
               <View style={{ position: 'absolute', left: 8, bottom: 6 }}>
                 <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>Week {i}</Text>

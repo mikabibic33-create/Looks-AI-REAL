@@ -62,6 +62,9 @@ export function FadeUp({ delay = 0, dy = 16, style, children, duration = 450 }: 
   );
 }
 
+const OUTER_KEYS = ['flex', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf', 'width', 'minWidth', 'maxWidth',
+  'margin', 'marginTop', 'marginBottom', 'marginLeft', 'marginRight', 'marginHorizontal', 'marginVertical',
+  'position', 'top', 'left', 'right', 'bottom', 'zIndex'] as const;
 /** Pressable that gives a gentle press (scale .98) and a light tap. */
 export function Press({ onPress, style, children, scale = 0.98, disabled, hapticKind = 'light', accessibilityLabel, hitSlop }: {
   onPress?: () => void; style?: StyleProp<ViewStyle>; children: React.ReactNode; scale?: number; disabled?: boolean;
@@ -69,23 +72,34 @@ export function Press({ onPress, style, children, scale = 0.98, disabled, haptic
 }) {
   const s = useRef(new Animated.Value(1)).current;
   const to = (v: number) => Animated.spring(s, { toValue: v, useNativeDriver: native, speed: 40, bounciness: v === 1 ? 6 : 0 }).start();
+  // Layout props (flex, width, margins, position) must sit on the touchable itself,
+  // or a Press inside a row shrinks to its content instead of stretching.
+  const outer: any = {}; const inner: any = { ...(StyleSheet.flatten(style) ?? {}) };
+  for (const k of OUTER_KEYS) if (inner[k] !== undefined) { outer[k] = inner[k]; delete inner[k]; }
+  if (outer.flex !== undefined) inner.flexGrow = 1; // fill the stretched touchable without collapsing its height
   return (
-    <Pressable
+    <Pressable style={outer}
       accessibilityRole="button" accessibilityLabel={accessibilityLabel} disabled={disabled} hitSlop={hitSlop}
       onPressIn={() => to(scale)} onPressOut={() => to(1)}
       onPress={() => { if (hapticKind) haptic(hapticKind); onPress?.(); }}
     >
-      <Animated.View style={[style, { transform: [{ scale: s }] }, disabled && { opacity: 0.45 }]}>{children}</Animated.View>
+      <Animated.View style={[inner, { transform: [{ scale: s }] }, disabled && { opacity: 0.45 }]}>{children}</Animated.View>
     </Pressable>
   );
 }
 
 /* ---------- layout ---------- */
 
+/** Fills the parent. Use for images: on web an Image without an explicit width/height
+ *  falls back to the picture's own pixel size, so absoluteFill alone is not enough. */
+export const FILL = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' } as const;
+
 export function Glow({ height = 340, colors = GLOW }: { height?: number; colors?: readonly [string, string, ...string[]] }) {
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height }]}>
       <LinearGradient colors={colors as any} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={{ flex: 1 }} />
+      {/* Fade the bottom edge into the page so the glow never ends in a hard line. */}
+      <LinearGradient colors={['rgba(5,9,10,0)', C.bg]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: height * 0.55 }} />
     </View>
   );
 }

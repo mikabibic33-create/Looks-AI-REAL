@@ -257,7 +257,7 @@ struct BuildingPlanView: View {
     private let rows: [(String, String, String)] = [
         ("moon", "Sleep", "Wind down at 10:30 pm"),
         ("drop", "Skin", "2 minutes, twice a day"),
-        ("fork.knife", "Food", "3 simple meals"),
+        ("fork.knife", "Food", "Log daily calories"),
         ("figure.stand", "Posture", "1-minute resets")
     ]
 

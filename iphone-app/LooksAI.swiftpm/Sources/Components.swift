@@ -72,7 +72,8 @@ struct PrimaryButton: View {
     var style: Kind = .lime
     var action: () -> Void
 
-    enum Kind { case lime, deep, plain }
+    /// lime: Figma E pill. deep: Figma F button. reward: Figma R button (F shape, lime fill).
+    enum Kind { case lime, deep, plain, reward }
 
     var body: some View {
         Button {
@@ -80,7 +81,7 @@ struct PrimaryButton: View {
             action()
         } label: {
             ZStack {
-                if style == .deep {
+                if style == .deep || style == .reward {
                     // Figma "F" button: rounded rectangle, title on the left, arrow on the right.
                     HStack {
                         Text(title).font(.inter(17, .semibold))
@@ -98,7 +99,7 @@ struct PrimaryButton: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: style == .deep ? 52 : 56)
+            .frame(height: style == .lime || style == .plain ? 56 : 52)
             .foregroundStyle(foreground)
             .background(shape.fill(fill))
             .overlay(shape.stroke(style == .plain ? p.cardStroke : .clear, lineWidth: 1))
@@ -108,7 +109,7 @@ struct PrimaryButton: View {
     }
 
     private var shape: AnyShape {
-        style == .deep ? AnyShape(RoundedRectangle(cornerRadius: 12, style: .continuous)) : AnyShape(Capsule())
+        style == .deep || style == .reward ? AnyShape(RoundedRectangle(cornerRadius: style == .reward ? 11 : 12, style: .continuous)) : AnyShape(Capsule())
     }
 
     private var fill: Color {
@@ -116,12 +117,13 @@ struct PrimaryButton: View {
         case .lime: return p.accent
         case .deep: return p.deep
         case .plain: return p.card
+        case .reward: return p.isDark ? p.accent : Color(hex: 0x9FD634)
         }
     }
 
     private var foreground: Color {
         switch style {
-        case .lime: return p.onAccent
+        case .lime, .reward: return p.onAccent
         case .deep: return p.isDark ? p.onAccent : .white
         case .plain: return p.text
         }

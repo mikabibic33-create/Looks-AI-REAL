@@ -601,7 +601,7 @@ struct FirstQuestView: View {
             Spacer()
 
             VStack(spacing: 12) {
-                PrimaryButton(title: drunk ? "Nice. +10 XP" : "I drank it", icon: drunk ? "checkmark" : nil, style: .lime) { drink() }
+                PrimaryButton(title: drunk ? "Nice. +10 XP" : "I drank it", icon: drunk ? "checkmark" : "arrow.right", style: .reward) { drink() }
                     .opacity(level < 0.9 && !drunk ? 0.5 : 1)
                     .disabled(level < 0.9 || drunk)
                 TextLinkButton(title: "Do it later") { nav.jump(.morningTip) }
@@ -751,7 +751,7 @@ struct StreakView: View {
             }
             .padding(.top, 10)
             Spacer()
-            PrimaryButton(title: "Keep it going", style: .lime, action: nav.next).padding(.bottom, 12)
+            PrimaryButton(title: "Keep it going", style: .reward, action: nav.next).padding(.bottom, 12)
         }
         .padding(.horizontal, 20)
         .onAppear {
@@ -838,7 +838,7 @@ struct MorningTipView: View {
             .padding(.top, 28)
             Spacer()
             VStack(spacing: 12) {
-                PrimaryButton(title: "Yes, remind me", icon: nil, style: .lime) { remind() }
+                PrimaryButton(title: "Yes, remind me", style: .reward) { remind() }
                 TextLinkButton(title: "Not now") {
                     store.profile.tipsOn = false
                     nav.next()

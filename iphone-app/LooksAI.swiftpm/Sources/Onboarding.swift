@@ -355,11 +355,11 @@ struct LooksAreasView: View {
     private let areas: [(String, String)] = [
         ("Jaw & face", "More definition"), ("Skin", "Clear, even skin"),
         ("Hair", "A cut that suits you"), ("Brows & beard", "Clean lines"),
-        ("Neck & posture", "Stand taller"), ("Style", "Outfits that work")
+        ("Neck & posture", "Stand taller"), ("Under the eyes", "Look less tired")
     ]
     private let pins: [(String, CGFloat, CGFloat)] = [
         ("Hair", 0.30, 0.16), ("Brows", 0.78, 0.30), ("Skin", 0.22, 0.46),
-        ("Jaw", 0.78, 0.58), ("Posture", 0.24, 0.80), ("Style", 0.82, 0.88)
+        ("Jaw", 0.78, 0.58), ("Posture", 0.24, 0.80), ("Eyes", 0.82, 0.88)
     ]
     @State private var pulse = false
 

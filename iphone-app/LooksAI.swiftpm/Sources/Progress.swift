@@ -5,7 +5,7 @@ import SwiftUI
 struct ProgressTabView: View {
     @Environment(\.palette) private var p
     @Environment(AppStore.self) private var store
-    private let week: [Double] = [0.9, 1.0, 0.8, 0.55, 0.0, 0.0, 0.0]
+    private var week: [Double] { store.week { min(1, Double($0.quests) / 9) } }
 
     var body: some View {
         Screen {
@@ -24,9 +24,9 @@ struct ProgressTabView: View {
             Card {
                 HStack(spacing: 18) {
                     ZStack {
-                        Ring(progress: 18.0 / 27, size: 96, line: 10)
+                        Ring(progress: Double(store.weekQuests) / 63, size: 96, line: 10)
                         VStack(spacing: 0) {
-                            Text("18/27").font(.inter(20, .bold)).foregroundStyle(p.text)
+                            Text("\(store.weekQuests)/63").font(.inter(20, .bold)).foregroundStyle(p.text)
                             Text("habits kept").font(.inter(9)).foregroundStyle(p.secondary)
                         }
                     }
@@ -39,9 +39,9 @@ struct ProgressTabView: View {
             .stagger(0)
 
             HStack(spacing: 8) {
-                mini("\(store.today.meals.count + 7)", "meals logged")
-                mini("\(store.lessonsDone.count + 2)", "lessons")
-                mini("\(store.today.quests.count + 2)", "quests")
+                mini("\(store.weekMeals)", "meals logged")
+                mini("\(store.lessonsDone.count)", "lessons")
+                mini("\(store.weekQuests)", "quests")
             }
             .stagger(1)
 
@@ -238,12 +238,13 @@ struct ProgressPhotosView: View {
 
 struct WeeklySummaryCard: View {
     @Environment(\.palette) private var p
+    @Environment(AppStore.self) private var store
     var body: some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
                 Text("This week").font(.cardTitle).foregroundStyle(p.text)
-                WeekBars(values: [0.9, 1.0, 0.8, 0.55, 0.7, 0.4, 0.8]).frame(height: 100)
-                Text("You kept 21 of 27 habits. Sleep was your best area.").font(.inter(13)).foregroundStyle(p.secondary)
+                WeekBars(values: store.week { min(1, Double($0.quests) / 9) }).frame(height: 100)
+                Text(WeekText.summary(store)).font(.inter(13)).foregroundStyle(p.secondary)
             }
         }
     }
@@ -251,8 +252,19 @@ struct WeeklySummaryCard: View {
 
 // MARK: - Weekly report
 
+enum WeekText {
+    static func best(_ store: AppStore) -> String {
+        ["Body", "Skin", "Confidence"].max { store.weekDays(area: $0) < store.weekDays(area: $1) } ?? "Body"
+    }
+    static func summary(_ store: AppStore) -> String {
+        if store.weekQuests == 0 { return "Tick your first quest and your week fills in here." }
+        return "You kept \(store.weekQuests) of 63 habits. \(best(store)) was your best area this week."
+    }
+}
+
 struct WeeklyReportView: View {
     @Environment(\.palette) private var p
+    @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var planned = false
 
@@ -264,30 +276,31 @@ struct WeeklyReportView: View {
             Card {
                 HStack(spacing: 14) {
                     ZStack {
-                        Ring(progress: 0.78, size: 70, line: 8)
-                        Text("78%").font(.inter(16, .bold)).foregroundStyle(p.text)
+                        Ring(progress: Double(store.weekQuests) / 63, size: 70, line: 8)
+                        Text("\(Int((Double(store.weekQuests) / 63 * 100).rounded()))%").font(.inter(16, .bold)).foregroundStyle(p.text)
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Habits kept").font(.inter(15, .semibold)).foregroundStyle(p.text)
-                        Text("Best day was Thursday").font(.inter(11)).foregroundStyle(p.secondary)
-                        Pill(text: "+340 XP", icon: "bolt.fill")
+                        Text("\(WeekText.best(store)) was your best area").font(.inter(11)).foregroundStyle(p.secondary)
+                        Pill(text: "+\(store.weekXP) XP", icon: "bolt.fill")
                     }
                     Spacer()
                     PhotoTile(image: "habit_sleep", symbol: "bed.double", radius: 12).frame(width: 60, height: 60)
                 }
             }
-            Text("You kept 21 of 27 habits. Sleep was your best area this week.").font(.inter(13)).foregroundStyle(p.secondary)
+            Text(WeekText.summary(store)).font(.inter(13)).foregroundStyle(p.secondary)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-                area("Sleep", "6 of 7 nights", 6.0 / 7, "habit_sleep", "bed.double", 0)
-                area("Skin", "5 of 7 days", 5.0 / 7, "habit_skin", "drop", 1)
-                area("Food", "9 of 14 meals", 9.0 / 14, "habit_food", "fork.knife", 2)
-                area("Posture", "2 of 7 days", 2.0 / 7, "win_posture", "figure.stand", 3)
+                let skin = store.weekDays(area: "Skin"), body = store.weekDays(area: "Body"), conf = store.weekDays(area: "Confidence")
+                area("Skin", "\(skin) of 7 days", Double(skin) / 7, "habit_skin", "drop", 0)
+                area("Body and posture", "\(body) of 7 days", Double(body) / 7, "win_posture", "figure.stand", 1)
+                area("Confidence", "\(conf) of 7 days", Double(conf) / 7, "habit_sleep", "sparkles", 2)
+                area("Food", "\(store.weekMeals) meals logged", min(1, Double(store.weekMeals) / 21), "habit_food", "fork.knife", 3)
             }
             Text("Next week").font(.cardTitle).foregroundStyle(p.text)
             VStack(alignment: .leading, spacing: 6) {
                 Eyebrow(text: "Week 2 · Skin routine")
                 Text("Add a 2-minute night routine").font(.inter(15, .semibold)).foregroundStyle(p.text)
-                Label("Posture was hardest. I moved your neck reset to 8:15, after breakfast.", systemImage: "sparkle")
+                Label("One new habit next week. You can swap it for another.", systemImage: "sparkle")
                     .font(.inter(11)).foregroundStyle(p.secondary)
             }
             .padding(14)

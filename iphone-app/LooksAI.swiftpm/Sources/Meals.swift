@@ -9,10 +9,12 @@ extension AppStore {
     var waterTargetMl: Int { max(2000, Int((Double(profile.weightKg) * 33 / 100).rounded()) * 100) }
 
     func logMeal(_ m: MealEntry) {
+        rollDay()
         today.meals.append(m)
         today.caloriesEaten += m.kcal
         today.proteinG += m.protein
         xp += 10
+        markActive()
         Haptics.success()
     }
 }
@@ -50,7 +52,7 @@ struct MealsView: View {
             .stagger(0)
 
             targetCard(icon: "flame.fill", label: "Calories", value: store.today.caloriesEaten, target: store.calorieTarget,
-                       unit: "kcal", note: "\(store.today.caloriesEaten.formatted()) kcal so far · breakfast and lunch")
+                       unit: "kcal", note: store.today.meals.isEmpty ? "Nothing logged yet today" : "\(store.today.caloriesEaten.formatted()) kcal so far · \(store.today.meals.count) \(store.today.meals.count == 1 ? "meal" : "meals")")
                 .stagger(1)
             targetCard(icon: "bolt.fill", label: "Protein", value: store.today.proteinG, target: store.proteinTarget,
                        unit: "g", note: "\(store.today.proteinG) g so far")
@@ -245,8 +247,10 @@ struct WaterTrackerView: View {
                             Button {
                                 let target = (i + 1) * 250
                                 withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) {
+                                    store.rollDay()
                                     store.today.waterMl = target == store.today.waterMl ? i * 250 : target
                                 }
+                                store.markActive()
                                 splash += 1
                                 Haptics.tap()
                             } label: { MiniGlass(filled: i < store.today.waterMl / 250) }
@@ -272,7 +276,7 @@ struct WaterTrackerView: View {
                         Spacer()
                         Text("\(litresText(store.waterTargetMl)) daily goal").font(.inter(11)).foregroundStyle(p.secondary)
                     }
-                    WeekBars(values: [0.7, 0.9, 1.0, 0.6, 1.0, 0.85, Double(store.today.waterMl) / Double(store.waterTargetMl)],
+                    WeekBars(values: store.week { min(1, Double($0.waterMl) / Double(max(1, store.waterTargetMl))) },
                              color: Color(hex: 0x3FB7A8))
                         .frame(height: 110)
                 }

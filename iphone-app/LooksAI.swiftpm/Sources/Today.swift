@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 
 // MARK: - Today data
 
@@ -490,6 +491,7 @@ struct AllDoneView: View {
     @Environment(\.palette) private var p
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.requestReview) private var requestReview
     @State private var pop = false
 
     var body: some View {
@@ -537,7 +539,15 @@ struct AllDoneView: View {
             }
             .padding(.horizontal, 20)
         }
-        .onAppear { withAnimation(.spring(response: 0.6, dampingFraction: 0.55)) { pop = true }; Haptics.success() }
+        .onAppear {
+            withAnimation(.spring(response: 0.6, dampingFraction: 0.55)) { pop = true }
+            Haptics.success()
+            // Ask for a rating once, after the first full day of quests.
+            if !Shot.active && !UserDefaults.standard.bool(forKey: "looksai.askedReview") {
+                UserDefaults.standard.set(true, forKey: "looksai.askedReview")
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { requestReview() }
+            }
+        }
     }
 
     private func statCard(icon: String, label: String, value: String) -> some View {

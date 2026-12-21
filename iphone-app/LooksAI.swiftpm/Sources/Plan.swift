@@ -597,7 +597,6 @@ struct FirstQuestView: View {
         Haptics.success()
         store.addWater(250)
         store.xp += 10
-        store.streak = max(1, store.streak)
         withAnimation(.easeIn(duration: 1.3)) { level = 0 }
         withAnimation(.easeOut(duration: 1.1)) { xpFloat = true }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.7) { nav.next() }
@@ -1004,7 +1003,7 @@ struct PaywallView: View {
                         LinearGradient(colors: [Color(hex: 0x1F3D2B).opacity(0.85), .clear], startPoint: .leading, endPoint: .trailing)
                             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                         VStack(alignment: .leading, spacing: 10) {
-                            feature("fork.knife", "Meals", "40+ recipes")
+                            feature("drop.fill", "Calories and water", "Quick tracking")
                             feature("book", "Lessons", "2-min videos")
                             feature("sun.max", "Routines", "Quests + XP")
                         }

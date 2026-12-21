@@ -822,7 +822,7 @@ struct CancelTrialView: View {
             Text("What changes if you cancel?").font(.cardTitle).foregroundStyle(p.text)
             Card(padding: 0) {
                 VStack(spacing: 0) {
-                    lose("Meal plans and recipes"); HairLine()
+                    lose("Calorie and water tracking"); HairLine()
                     lose("Lesson videos"); HairLine()
                     lose("Weekly progress video")
                 }

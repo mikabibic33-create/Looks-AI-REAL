@@ -19,6 +19,8 @@ struct LooksAIApp: App {
 
 struct RootView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var splash = !Shot.active || Shot.name == "splash"
 
     var body: some View {
         ZStack {
@@ -31,7 +33,51 @@ struct RootView: View {
                     .transition(.opacity)
             }
         }
+        .overlay {
+            if splash {
+                SplashView { withAnimation(.easeOut(duration: 0.45)) { splash = false } }
+                    .transition(.opacity)
+            }
+        }
         .animation(.easeInOut(duration: 0.6), value: store.onboarded)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { store.rollDay() }
+        }
+    }
+}
+
+/// Opening animation: the mark draws in, the leaf pops, the name slides up.
+struct SplashView: View {
+    @Environment(\.palette) private var p
+    var done: () -> Void
+    @State private var ring: CGFloat = 0
+    @State private var leaf = false
+    @State private var name = false
+
+    var body: some View {
+        ZStack {
+            GlowBackground()
+            VStack(spacing: 18) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 26, style: .continuous).fill(p.deep)
+                        .frame(width: 96, height: 96)
+                    Circle().trim(from: 0, to: ring)
+                        .stroke(p.accent, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: 66, height: 66)
+                    Image(systemName: "leaf.fill").font(.system(size: 30, weight: .semibold)).foregroundStyle(p.accent)
+                        .scaleEffect(leaf ? 1 : 0.2).opacity(leaf ? 1 : 0)
+                }
+                Text("Looks AI").font(.inter(30, .bold)).foregroundStyle(p.text)
+                    .offset(y: name ? 0 : 14).opacity(name ? 1 : 0)
+            }
+        }
+        .onAppear {
+            withAnimation(.easeInOut(duration: 0.7)) { ring = 1 }
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.55).delay(0.45)) { leaf = true }
+            withAnimation(.easeOut(duration: 0.4).delay(0.65)) { name = true }
+            if Shot.name != "splash" { DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { done() } }
+        }
     }
 }
 

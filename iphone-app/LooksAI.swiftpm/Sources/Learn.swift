@@ -66,10 +66,10 @@ enum LessonBook {
                           LessonSection(title: "Styling", items: [("Towel dry, then a pea of clay", "Warm it in your hands."), ("Push up and back", "Fingers, not a comb.")])],
                note: nil, cta: "Save my barber script"),
         Lesson(id: "brows-tint", topic: "Face", image: "lesson_brows", symbol: "eye", tag: "Face · 2 min",
-               title: "Brows, tint and patch test", sub: "Fuller-looking brows, safely.",
-               stats: [LessonStat(value: "48 h", label: "Patch test"), LessonStat(value: "4-6 wks", label: "Tint lasts"), LessonStat(value: "18+", label: "Tint at home")],
-               sections: [LessonSection(title: "Before you tint", items: [("Patch test behind your ear", "Wait 48 hours."), ("Clean, dry brows", "No moisturiser."), ("One shade lighter than your hair", "Darker looks drawn on.")])],
-               note: "Any redness or itching: don't tint.", cta: "Remind me in 48 hours"),
+               title: "Fuller brows, no dye", sub: "Fill and set them in a minute. No home dye.",
+               stats: [LessonStat(value: "1 min", label: "A day"), LessonStat(value: "Pencil", label: "Or tinted gel"), LessonStat(value: "No", label: "Home dye")],
+               sections: [LessonSection(title: "Fill and set", items: [("Brush brows up with a spoolie", "Then follow their shape."), ("Small strokes with a pencil", "One shade lighter than your hair."), ("Set with clear or tinted gel", "It holds all day.")])],
+               note: "Don't dye brows or lashes at home. The FDA warns home lash and brow dyes can hurt your eyes. Want a tint? Adults only, at a salon, after a patch test.", cta: "Add to my morning"),
         Lesson(id: "face-neck", topic: "Body", image: "lesson_neck", symbol: "figure.mind.and.body", tag: "Body · 3 min",
                title: "Face and neck training", sub: "Posture first. It changes how your jaw and neck look.",
                stats: [LessonStat(value: "2 min", label: "A day"), LessonStat(value: "4", label: "Moves"), LessonStat(value: "Free", label: "Cost")],
@@ -85,11 +85,11 @@ enum LessonBook {
                stats: [LessonStat(value: "All day", label: "Habit"), LessonStat(value: "Teeth apart", label: "Lips closed"), LessonStat(value: "Free", label: "Cost")],
                sections: [LessonSection(title: "The rest position", items: [("Tongue up, on the roof of your mouth", "Tip behind your front teeth."), ("Lips closed, teeth slightly apart", "No clenching."), ("Breathe through your nose", "Check in when you sit down.")])],
                note: "Jaw pain or clicking: see a dentist.", cta: "Remind me 3 times a day"),
-        Lesson(id: "basics-fit", topic: "Style", image: "lesson_fit", symbol: "tshirt", tag: "Style · 3 min",
-               title: "Basics and fit", sub: "10 pieces that go with everything.",
-               stats: [LessonStat(value: "10", label: "Pieces"), LessonStat(value: "Fit", label: "Beats brand"), LessonStat(value: "1 of 10", label: "You have")],
-               sections: [LessonSection(title: "Fit checks", items: [("Shoulder seam on your shoulder", "Not past it."), ("T-shirt sleeve hits mid-bicep", "Roll once if not."), ("Trousers break once, or not at all", "A tailor is cheap.")])],
-               note: nil, cta: "Save my checklist"),
+        Lesson(id: "puffy-eyes", topic: "Face", image: "face_after", symbol: "eye", tag: "Face · 2 min",
+               title: "Puffy eyes after 8 hours?", sub: "Usually fluid, salt or sleep. Small fixes help by morning.",
+               stats: [LessonStat(value: "7-9 h", label: "Sleep"), LessonStat(value: "Less", label: "Salt at night"), LessonStat(value: "2 min", label: "Cool press")],
+               sections: [LessonSection(title: "Tonight and tomorrow", items: [("Less salt at dinner", "Salt holds water under the eyes."), ("Drink earlier in the day", "Not a big glass right before bed."), ("Head slightly raised", "An extra pillow helps."), ("Cool compress, sitting up", "A few minutes in the morning.")])],
+               note: "Swelling that stays, hurts or is on one side only: see a doctor.", cta: "Add to my evening"),
         Lesson(id: "overnight-oats", topic: "Food", image: "upnext_oats", symbol: "fork.knife", tag: "Breakfast · 0:26",
                title: "Overnight oats", sub: "Breakfast is ready by morning. 22 g protein.",
                stats: [LessonStat(value: "5 min", label: "Prep"), LessonStat(value: "380", label: "kcal"), LessonStat(value: "22 g", label: "Protein")],
@@ -249,14 +249,14 @@ struct LearnHubView: View {
         ("Hair", "Barber script, styling", "lesson_hair", .lesson("hair")),
         ("Sleep", "Sleep for your face", "lesson_sleep", .lesson("sleep-face")),
         ("Water", "Water and your skin", "lesson_water", .lesson("water-skin")),
-        ("Brows", "Shape, tint and patch test", "lesson_brows", .browShape),
+        ("Brows", "Shape and fill, no dye", "lesson_brows", .browShape),
         ("Get lean", "Healthy fat loss", "lesson_lean", .lesson("get-lean")),
         ("Gua sha", "Mornings, lowest results", "lesson_guasha", .lesson("gua-sha")),
         ("Face and neck", "Neck training, posture", "lesson_neck", .lesson("face-neck")),
         ("Tongue and jaw", "Rest position", "lesson_jaw", .lesson("tongue-jaw")),
         ("Supplements", "Optional. Food comes first.", "lesson_creatine", .lesson("supplements")),
         ("Tinted moisturiser", "Match your shade", "lesson_tinted", .lesson("tinted-moisturiser")),
-        ("Basics and fit", "10 pieces", "lesson_fit", .lesson("basics-fit"))
+        ("Puffy eyes", "Why you look tired after 8 hours", "face_after", .lesson("puffy-eyes"))
     ]
 
     var body: some View {
@@ -601,7 +601,7 @@ struct BrowShapeView: View {
             }
             InlineNote(icon: "info.circle", text: "Only you pick this. We never guess from a photo.")
             NavigationLink(value: Route.browTint) {
-                RowItem(icon: "eyedropper", title: "Tint and patch test", sub: "Before you tint at home")
+                RowItem(icon: "pencil.tip", title: "Fuller brows, no dye", sub: "Pencil or tinted gel")
                     .padding(12).background(RoundedRectangle(cornerRadius: 16).fill(p.card))
             }
             .buttonStyle(.plain)

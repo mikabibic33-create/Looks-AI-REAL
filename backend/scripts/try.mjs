@@ -28,8 +28,7 @@ if (!file) {
 
 const body = {
   photo: readFileSync(file).toString("base64"),
-  user: "try-script",
-  plan: "plus",
+  user: `try-${Date.now()}`, // a new id each run, so the one-preview limit doesn't block testing
   preview: !has("check-only"),
   device: { faceCount: 1 },
   profile: {

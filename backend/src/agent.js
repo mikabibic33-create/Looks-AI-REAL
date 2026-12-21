@@ -24,7 +24,7 @@ export const MESSAGES = {
   not_a_photo: "Use a real photo taken with your camera.",
   face_not_clear: "Your face needs to be clear: face the camera, nothing covering it, good light.",
   photo_check_declined: "We couldn't use this photo. Try another one.",
-  weekly_limit: "You've made this week's preview. A new one opens on Monday.",
+  already_used: "You've had your glow-up preview. Each person gets one.",
   app_daily_cap: "Previews are busy right now. Try again in an hour.",
   daily_check_limit: "That's enough photo checks for today. Try again tomorrow.",
   not_same_person: "The preview didn't look enough like you, so we didn't keep it. Try again with a clearer photo.",
@@ -80,12 +80,11 @@ export async function runFaceAgent(body, env, deps) {
 
   const wantPreview = body.preview !== false;
   const who = await sha256(`looksai:${String(body.user || "anon").slice(0, 100)}`);
-  const plan = body.plan === "plus" ? "plus" : "free";
 
   // ---- Limits first, before any paid call ---------------------------------------------
   if (wantPreview) {
-    const lim = await deps.limits.canPreview(who, plan);
-    if (!lim.ok) return fail(429, lim.code, { retryAfter: lim.retryAfter, resetsAt: lim.resetsAt });
+    const lim = await deps.limits.canPreview(who);
+    if (!lim.ok) return fail(429, lim.code, lim.retryAfter ? { retryAfter: lim.retryAfter } : {});
   } else {
     const lim = await deps.limits.canCheck(who);
     if (!lim.ok) return fail(429, lim.code, { retryAfter: lim.retryAfter });

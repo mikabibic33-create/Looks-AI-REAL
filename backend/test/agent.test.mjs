@@ -45,19 +45,30 @@ test("refuses several faces and faces that may be under 18", async () => {
   assert.equal(edited, false);
 });
 
-test("one free preview a week", async () => {
+test("one preview per person, ever, free or Plus", async () => {
   _test.memory.clear();
   const b = base({ user: "same-user" });
   assert.equal((await runFaceAgent(b, env, mockDeps(env))).status, 200);
   const second = await runFaceAgent(b, env, mockDeps(env));
   assert.equal(second.status, 429);
-  assert.equal(second.json.code, "weekly_limit");
-  assert.ok(second.json.retryAfter > 0);
+  assert.equal(second.json.code, "already_used");
   const plus = await runFaceAgent({ ...b, plan: "plus" }, env, mockDeps(env));
-  assert.equal(plus.status, 200);
+  assert.equal(plus.json.code, "already_used");
+  assert.equal((await runFaceAgent(base({ user: "someone-else" }), env, mockDeps(env))).status, 200);
 });
 
-test("drops a preview that changed the person, and does not use up their week", async () => {
+test("the app-wide daily cap stops previews before any paid call", async () => {
+  _test.memory.clear();
+  const capped = { ...env, MAX_PREVIEWS_PER_DAY: "1" };
+  assert.equal((await runFaceAgent(base(), capped, mockDeps(capped))).status, 200);
+  let edited = false;
+  const deps = { ...mockDeps(capped), editImage: async () => { edited = true; } };
+  const r = await runFaceAgent(base(), capped, deps);
+  assert.equal(r.json.code, "app_daily_cap");
+  assert.equal(edited, false);
+});
+
+test("drops a preview that changed the person, and does not use up their one preview", async () => {
   _test.memory.clear();
   const deps = mockDeps(env);
   deps.checker.identity = async () => ({ out: { same_person: true, features_changed: [], skin_lightened: true, extra_people: false, realistic: true, note: "lighter" } });
@@ -108,9 +119,4 @@ test("HTTP: health, token and bad JSON", async () => {
   assert.equal(bad.status, 400);
   const ok = await handle(new Request("http://x/v1/glowup", { method: "POST", headers: { Authorization: "Bearer t" }, body: JSON.stringify(base()) }), env);
   assert.equal(ok.status, 200);
-});
-
-test("week helpers", () => {
-  assert.match(_test.isoWeek(new Date("2026-12-20T12:00:00Z")), /^2026w51$/);
-  assert.equal(_test.nextMondayUtc(new Date("2026-12-20T12:00:00Z")).toISOString().slice(0, 10), "2026-12-21");
 });

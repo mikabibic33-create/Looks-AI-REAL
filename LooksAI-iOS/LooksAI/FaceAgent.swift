@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Security
 
 // MARK: - Face agent: where it lives
 
@@ -44,7 +45,28 @@ struct AgentSettings: Codable {
     var makeup = false
     var hairColour = false
     var cleanShave = false
-    var installId = UUID().uuidString
+    var installId = InstallId.value
+    var used = false                // true once their one preview is made (or the server says it was)
+}
+
+/// A random id for this person's one preview, kept in the Keychain so it survives a reinstall.
+/// Not a name or email; the server only stores a hash of it.
+enum InstallId {
+    private static let account = "looksai.face-agent.install-id"
+    static var value: String {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: account,
+                                kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
+        var out: AnyObject?
+        if SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data, let s = String(data: d, encoding: .utf8) {
+            return s
+        }
+        let id = UUID().uuidString
+        let add: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrAccount as String: account,
+                                  kSecValueData as String: Data(id.utf8),
+                                  kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        SecItemAdd(add as CFDictionary, nil)
+        return id
+    }
 }
 
 /// Saved results: a JSON file and two pictures in Documents/face-agent. Never sent anywhere else.
@@ -108,9 +130,9 @@ final class FaceAgent: ObservableObject {
 
     static func age(_ app: AppState) -> Int { Calendar.current.component(.year, from: Date()) - app.s.birthYear }
     static func isAdult(_ app: AppState) -> Bool { age(app) >= 18 }
-    /// The preview needs an adult, the server set up, one clear face, and their yes.
+    /// Each person gets one preview, ever. It needs an adult, the server set up and one clear face.
     func canOfferPreview(_ app: AppState) -> Bool {
-        Self.isAdult(app) && FaceAgentConfig.isSetUp && (map?.faceCount ?? 0) == 1
+        Self.isAdult(app) && FaceAgentConfig.isSetUp && (map?.faceCount ?? 0) == 1 && preview == nil && !settings.used
     }
     var hasMap: Bool { map != nil && (map?.faceCount ?? 0) == 1 }
 
@@ -122,18 +144,14 @@ final class FaceAgent: ObservableObject {
         guard let result else { phase = .failed("We couldn't read this photo."); return }
         map = result
         mappedImage = upright
-        if result.faceCount == 1 {
+        // The one preview, once made, keeps the photo it was made from, so the slider still lines up.
+        if result.faceCount == 1 && preview == nil {
             let crop = FaceMapper.squareCrop(upright, face: result.faceRect)
             before = crop
             try? crop.jpegData(compressionQuality: 0.82)?.write(to: Self.file("before.jpg"), options: .completeFileProtection)
+            saved.photoKey = key
         }
         try? upright.jpegData(compressionQuality: 0.8)?.write(to: Self.file("mapped.jpg"), options: .completeFileProtection)
-        if saved.photoKey != key {
-            // A new photo: the old preview belongs to the old photo.
-            preview = nil; changes = []; tips = []
-            try? FileManager.default.removeItem(at: Self.file("preview.jpg"))
-        }
-        saved.photoKey = key
         saveResults()
         phase = result.faceCount == 1 ? .mapped : .failed(result.faceCount == 0 ? "We couldn't find a face. Face the camera in good light." : "Only one person should be in the photo.")
     }
@@ -142,6 +160,7 @@ final class FaceAgent: ObservableObject {
 
     func startPreview(_ app: AppState) {
         guard task == nil else { return }
+        guard preview == nil, !settings.used else { phase = .skipped("You've had your glow-up preview. Each person gets one."); return }
         guard Self.isAdult(app) else { phase = .skipped("The glow-up preview is for people 18 and over."); return }
         guard FaceAgentConfig.isSetUp else { phase = .skipped("The glow-up preview isn't switched on yet."); return }
         guard settings.consent == true else { phase = .skipped("Preview is off. You can turn it on in Settings."); return }
@@ -163,7 +182,6 @@ final class FaceAgent: ObservableObject {
         return [
             "photo": photo.base64EncodedString(),
             "user": settings.installId,
-            "plan": (s.plan == "plus" || s.plan == "trial") ? "plus" : "free",
             "preview": true,
             "device": ["faceCount": map.faceCount, "roll": map.roll, "yaw": map.yaw, "pitch": map.pitch,
                        "skin": map.skin, "brows": map.brows, "browsUneven": map.browsUneven],
@@ -174,7 +192,7 @@ final class FaceAgent: ObservableObject {
         ]
     }
 
-    private enum Outcome { case ok(AgentReply, UIImage?), refused(String), failed(String) }
+    private enum Outcome { case ok(AgentReply, UIImage?), refused(String, String?), failed(String) }
 
     private static func send(_ body: [String: Any]) async -> Outcome {
         guard let url = URL(string: FaceAgentConfig.baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/v1/glowup") else {
@@ -188,7 +206,7 @@ final class FaceAgent: ObservableObject {
         do {
             let (data, _) = try await URLSession.shared.data(for: req)
             guard let reply = try? JSONDecoder().decode(AgentReply.self, from: data) else { return .failed("The preview couldn't be made right now. Try again later.") }
-            guard reply.ok else { return .refused(reply.message ?? "The preview couldn't be made right now.") }
+            guard reply.ok else { return .refused(reply.message ?? "The preview couldn't be made right now.", reply.code) }
             let img = reply.preview.flatMap { Data(base64Encoded: $0.image) }.flatMap(UIImage.init(data:))
             return .ok(reply, img)
         } catch {
@@ -204,6 +222,7 @@ final class FaceAgent: ObservableObject {
             changes = reply.changes ?? []
             if let img {
                 preview = img
+                settings.used = true
                 try? img.jpegData(compressionQuality: 0.9)?.write(to: Self.file("preview.jpg"), options: .completeFileProtection)
                 saved.previewDate = AppState.dayKey()
                 phase = .done
@@ -211,18 +230,23 @@ final class FaceAgent: ObservableObject {
                 phase = .mapped
             }
             saveResults()
-        case .refused(let m), .failed(let m):
+        case .refused(let m, let code):
+            if code == "already_used" { settings.used = true }
+            phase = .failed(m)
+        case .failed(let m):
             phase = .failed(m)
         }
     }
 
     // MARK: Delete
 
-    /// Deletes the face map, the crop and the preview from this phone. The server keeps nothing.
+    /// Deletes the face map, the crop and the preview from this phone. The server keeps nothing
+    /// but a hashed id and a count, so the one preview stays used.
     func deleteAll() {
         task?.cancel(); task = nil
         try? FileManager.default.removeItem(at: Self.dir)
-        let keep = AgentSettings(consent: nil, installId: settings.installId)
+        var keep = AgentSettings(consent: nil, installId: settings.installId)
+        keep.used = settings.used
         settings = keep
         saved = AgentSaved()
         map = nil; mappedImage = nil; before = nil; preview = nil; changes = []; tips = []

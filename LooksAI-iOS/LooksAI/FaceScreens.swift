@@ -181,7 +181,7 @@ struct FaceScanScreen: View {
             Button("Make my preview") { agent.settings.consent = true; router.replace(.analysing) }
             Button("Not now", role: .cancel) { agent.settings.consent = false; router.replace(.analysing) }
         } message: {
-            Text("To make it, a square crop of this photo is sent to the Looks AI server and the AI services it uses (Anthropic checks the photo, OpenAI makes the picture). It is used only for your preview and Looks AI doesn't keep it; the preview is saved on this phone. You can turn this off or delete it in Settings.")
+            Text("To make it, a square crop of this photo is sent to the Looks AI server and the AI services it uses (Anthropic checks the photo, OpenAI makes the picture). It is used only for your preview and Looks AI doesn't keep it; the preview is saved on this phone. You get one preview, so use a clear, straight-on photo.")
         }
         .alert("We couldn't map one clear face", isPresented: $noFace) {
             Button("Retake photo") { router.replace(.frontPhoto) }
@@ -381,7 +381,7 @@ struct GlowUpScreen: View {
             Button("Make my preview") { agent.settings.consent = true; agent.startPreview(app) }
             Button("Not now", role: .cancel) {}
         } message: {
-            Text("A square crop of your photo is sent to the Looks AI server and the AI services it uses (Anthropic checks the photo, OpenAI makes the picture). It is used only for your preview and Looks AI doesn't keep it; the preview is saved on this phone.")
+            Text("A square crop of your photo is sent to the Looks AI server and the AI services it uses (Anthropic checks the photo, OpenAI makes the picture). It is used only for your preview and Looks AI doesn't keep it; the preview is saved on this phone. You get one preview.")
         }
     }
 

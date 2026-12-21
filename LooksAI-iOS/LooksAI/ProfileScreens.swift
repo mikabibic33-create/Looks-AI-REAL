@@ -165,7 +165,7 @@ struct SettingsScreen: View {
                 GlassCard {
                     VStack(spacing: 0) {
                         if FaceAgent.isAdult(app) {
-                            ToggleRow(title: "Send my photo for the preview", sub: "A square crop, used once, not kept by Looks AI",
+                            ToggleRow(title: "Send my photo for the preview", sub: agent.settings.used ? "You've had your one preview" : "One preview per person. A square crop, not kept by Looks AI",
                                       on: Binding(get: { agent.settings.consent == true }, set: { agent.settings.consent = $0 }))
                             RowDivider()
                             ToggleRow(title: "Light tan", sub: "A subtle sun-kissed warmth", on: $agent.settings.tan)
@@ -179,7 +179,7 @@ struct SettingsScreen: View {
                             }
                             RowDivider()
                         }
-                        ListRow(system: "trash.fill", tint: Palette.danger, title: "Delete face map and preview", titleColor: Palette.danger, chevron: false) { confirmFace = true }
+                        ListRow(system: "trash.fill", tint: Palette.danger, title: "Delete face map and preview", sub: "Deleting doesn't give you another preview", titleColor: Palette.danger, chevron: false) { confirmFace = true }
                     }
                 }
                 .padding(.horizontal, Metrics.side).padding(.top, 10)
@@ -188,7 +188,7 @@ struct SettingsScreen: View {
                     VStack(alignment: .leading, spacing: 18) {
                         info("heart.fill", "No face scores or grades, ever.", "Small daily habits for sleep, food, skin, posture and confidence.")
                         info("iphone", "Your progress is saved on this phone only.", "No account, no cloud copy.")
-                        info("viewfinder", "The face map runs on your phone.", "Only the glow-up preview sends a photo crop, after you say yes. Looks AI doesn't keep it.")
+                        info("viewfinder", "The face map runs on your phone.", "Only the glow-up preview sends a photo crop, once, after you say yes. Looks AI doesn't keep it.")
                     }
                     .padding(18)
                 }

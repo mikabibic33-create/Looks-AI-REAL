@@ -66,8 +66,7 @@ curl -s http://localhost:8787/v1/glowup \
 | Field | What it is |
 |---|---|
 | `photo` | Base64 JPEG, a square crop around the face (the app sends 1024 x 1024). Up to 3 MB. |
-| `user` | A random id made on the phone (not a name or email). Used for the weekly limit only. |
-| `plan` | `free` or `plus`. |
+| `user` | A random id made on the phone and kept in its Keychain (not a name or email). Used only for the one-preview limit; the server stores a hash of it. |
 | `preview` | `false` to get only the photo check and tips (no image, no image cost). |
 | `device` | The phone's findings: `faceCount`, `roll`, `yaw`, `pitch`, `skin` (list), `brows`, `browsUneven`. |
 | `profile` | `tipsFor` (`men` or `women`), `age`, `hairType` (`straight`, `wavy`, `curly`, `coily`), `heightCm`, `weightKg`, `weeks` (4 to 12, default 8). |
@@ -75,8 +74,8 @@ curl -s http://localhost:8787/v1/glowup \
 
 Answer: `{ ok: true, seen, tips, preview: { image, mime, model }, changes: [{ id, label }] }`, or
 `{ ok: false, code, message }` with a message the app shows as it is. Codes: `under_18`, `no_face`,
-`several_faces`, `not_clearly_adult`, `not_a_photo`, `face_not_clear`, `weekly_limit` (with
-`retryAfter`), `app_daily_cap`, `not_same_person`, `features_changed`, `skin_lightened`,
+`several_faces`, `not_clearly_adult`, `not_a_photo`, `face_not_clear`, `already_used` (they've
+had their one preview), `app_daily_cap` (with `retryAfter`), `not_same_person`, `features_changed`, `skin_lightened`,
 `not_realistic`, `image_failed`.
 
 `GET /health` answers `{ ok: true }`.
@@ -90,8 +89,10 @@ Answer: `{ ok: true, seen, tips, preview: { image, mime, model }, changes: [{ id
 - Never lightens skin; the tan is optional and at most one shade.
 - The leaner face is left out for anyone whose height and weight answers put them under a BMI of 20.
 - Keeps eyes, nose, lips, ears and bone structure. Previews that change them are thrown away.
-- Saves nothing: no database, no files, no logs of photos. The weekly counters store a hashed id
-  and a number. OpenAI is called with `store: false`.
+- One preview per person, ever, free and Plus alike. A preview that fails the identity check
+  doesn't use it up. Deleting it in the app doesn't give another one.
+- Saves nothing: no database, no files, no logs of photos. The counters store a hashed id and a
+  number. OpenAI is called with `store: false`.
 
 Note that Anthropic and OpenAI may keep API requests for a limited time under their own data
 policies (for abuse checks). If you need zero retention, ask each of them for it and say so in
@@ -115,7 +116,7 @@ the app's privacy policy.
 The free Workers plan allows 100,000 requests a day and 10 ms of CPU per request. The agent
 spends almost all its time waiting on the AI services, which doesn't count, so it should fit;
 if Cloudflare reports "exceeded CPU", the Workers Paid plan is $5 USD a month. The free KV
-store allows 1,000 writes a day, which is about 400 previews a day.
+store allows 1,000 writes a day, which is about 500 previews a day.
 
 Any Node host works too: `npm start` reads `.env` and listens on `PORT` (default 8787).
 In the iOS Simulator, use `http://127.0.0.1:8787`.
@@ -140,15 +141,15 @@ is $0.067 at 1K and $0.045 at 512 px on Google's pricing page. A news report fro
 Google's newer Nano Banana 2.1 and 3 cost $0.034 at 1K; set `GEMINI_IMAGE_MODEL` to that id if
 Google's pricing page confirms it.
 
-Per 1,000 people a month, with the default limits:
+Each person gets one preview, once, so the cost is per new person, not per month:
 
-- Everyone free, one preview a week each: about 4,300 previews, so about $130 to $170 a month.
-- Half make one preview a month: about 500 previews, so about $15 to $20 a month.
+- About $0.03 to $0.04 per person, one time.
+- 1,000 new people who all make their preview: about $30 to $40, once.
+- People who never make one cost nothing; the face map on the phone is free.
 - `MAX_PREVIEWS_PER_DAY` (default 200) caps the whole app at about $6 to $8 a day, whatever happens.
 
-To spend less: raise the free limit gap (for example one preview at sign-up, then Plus only),
-keep `OPENAI_IMAGE_QUALITY=low`, and set `IDENTITY_CHECK=off` to save the second check
-(not advised: it's what stops a preview that no longer looks like the person).
+To spend less: keep `OPENAI_IMAGE_QUALITY=low`, and only if you must, set `IDENTITY_CHECK=off`
+to save the second check (not advised: it's what stops a preview that no longer looks like the person).
 
 ## What you need to set up
 
@@ -159,6 +160,7 @@ keep `OPENAI_IMAGE_QUALITY=low`, and set `IDENTITY_CHECK=off` to save the second
 - Before the App Store: a privacy policy that says the photo crop goes to Anthropic and OpenAI for
   the preview, and the matching answers in App Store Connect's privacy section.
 
-Known limits: the shared `APP_TOKEN` is inside the app, so a determined person could find it;
-the daily cap protects the bill. Apple's App Attest would close that later. The Plus limit trusts
-the plan the app sends; checking App Store receipts on the server would close that too.
+Known limits: the shared `APP_TOKEN` is inside the app, so a determined person could find it, and
+the one-preview limit follows the phone's Keychain id, so someone who erases their phone or
+calls the server by hand could get another. The daily cap protects the bill either way. Apple's
+App Attest would close both later.

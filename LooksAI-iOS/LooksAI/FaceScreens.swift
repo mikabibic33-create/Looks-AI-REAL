@@ -102,7 +102,7 @@ struct FaceScanScreen: View {
     var body: some View {
         GeometryReader { g in
             ZStack(alignment: .top) {
-                if let map = agent.map, map.faceCount == 1, let img = agent.mappedImage, scanned {
+                if let map = agent.map, map.faceCount == 1, map.landmarksOK, let img = agent.mappedImage, scanned {
                     MeshPhoto(image: img, map: map, progress: tick.value / 100)
                         .ignoresSafeArea()
                 } else {
@@ -117,10 +117,6 @@ struct FaceScanScreen: View {
                     .frame(height: 2).shadow(color: Color(hex: 0xCEF668), radius: 6)
                     .offset(y: sweep ? g.size.height * 0.62 : g.size.height * 0.12)
                     .animation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true), value: sweep)
-                if Shot.active, let d = agent.map?.debug {
-                    Text(d).font(.system(size: 10, design: .monospaced)).foregroundStyle(.yellow)
-                        .padding(6).background(Color.black.opacity(0.75)).padding(.top, 100)
-                }
                 VStack(spacing: 0) {
                     ZStack {
                         Text("Scanning your face").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)
@@ -134,7 +130,7 @@ struct FaceScanScreen: View {
                     Spacer()
                     VStack(alignment: .leading, spacing: 0) {
                         HStack {
-                            Text("Mapping \(agent.map?.allPoints.count ?? 76) points").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)
+                            Text(agent.map?.landmarksOK == false ? "Mapping your face" : "Mapping \(agent.map?.allPoints.count ?? 76) points").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)
                             Spacer()
                             Text("\(Int(tick.value))%").font(.system(size: 18, weight: .bold)).foregroundStyle(Color(hex: 0xCEF668))
                                 .monospacedDigit().contentTransition(.numericText(value: tick.value))

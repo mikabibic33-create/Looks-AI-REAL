@@ -136,7 +136,7 @@ struct FaceMapSection: View {
     @ObservedObject var agent = FaceAgent.shared
 
     var body: some View {
-        if let map = agent.map, map.faceCount == 1, let img = agent.mappedImage {
+        if let map = agent.map, map.faceCount == 1, map.landmarksOK, let img = agent.mappedImage {
             let adult = FaceAgent.isAdult(app)
             VStack(alignment: .leading, spacing: 14) {
                 HStack {

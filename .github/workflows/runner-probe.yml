@@ -1,0 +1,13 @@
+name: Runner probe
+on:
+  push:
+    branches: [swiftui-app]
+    paths: [".github/workflows/runner-probe.yml"]
+jobs:
+  probe:
+    strategy:
+      matrix:
+        os: [macos-latest, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: sw_vers; xcodebuild -version; xcrun simctl list devices available | grep -E "iPhone" | head -5

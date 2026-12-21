@@ -290,10 +290,9 @@ struct WeeklyReportView: View {
             }
             Text(WeekText.summary(store)).font(.inter(13)).foregroundStyle(p.secondary)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-                let skin = store.weekDays(area: "Skin"), body = store.weekDays(area: "Body"), conf = store.weekDays(area: "Confidence")
-                area("Skin", "\(skin) of 7 days", Double(skin) / 7, "habit_skin", "drop", 0)
-                area("Body and posture", "\(body) of 7 days", Double(body) / 7, "win_posture", "figure.stand", 1)
-                area("Confidence", "\(conf) of 7 days", Double(conf) / 7, "habit_sleep", "sparkles", 2)
+                area("Skin", "\(store.weekDays(area: "Skin")) of 7 days", Double(store.weekDays(area: "Skin")) / 7, "habit_skin", "drop", 0)
+                area("Body and posture", "\(store.weekDays(area: "Body")) of 7 days", Double(store.weekDays(area: "Body")) / 7, "win_posture", "figure.stand", 1)
+                area("Confidence", "\(store.weekDays(area: "Confidence")) of 7 days", Double(store.weekDays(area: "Confidence")) / 7, "habit_sleep", "sparkles", 2)
                 area("Food", "\(store.weekMeals) meals logged", min(1, Double(store.weekMeals) / 21), "habit_food", "fork.knife", 3)
             }
             Text("Next week").font(.cardTitle).foregroundStyle(p.text)

@@ -6,9 +6,13 @@ on:
     paths: ["iphone-app/**", ".github/workflows/swift-app-preview.yml"]
   workflow_dispatch:
 
+concurrency:
+  group: swift-app-preview
+  cancel-in-progress: true
+
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
@@ -32,7 +36,8 @@ jobs:
         run: |
           APP=build/Build/Products/Debug-iphonesimulator/LooksAI.app
           ID=com.looksai.app
-          DEV=$(xcrun simctl list devices available | grep -E "iPhone 16 Pro \(" | head -1 | grep -oE "[0-9A-F-]{36}")
+          DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7] Pro \(" | head -1 | grep -oE "[0-9A-F-]{36}")
+          echo "Simulator: $(xcrun simctl list devices available | grep $DEV)"
           xcrun simctl boot "$DEV"
           xcrun simctl bootstatus "$DEV" -b
           xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3

@@ -78,12 +78,12 @@ struct AboutYouView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Birth year").font(.small).foregroundStyle(p.secondary)
                         Picker("Birth year", selection: $store.profile.birthYear) {
-                            ForEach((1960...2014).reversed(), id: \.self) { Text(String($0)).tag($0) }
+                            ForEach((1960...(Calendar.current.component(.year, from: Date()) - 12)).reversed(), id: \.self) { Text(String($0)).tag($0) }
                         }
                         .pickerStyle(.menu)
                         .tint(p.text)
                         .onChange(of: store.profile.birthYear) { _, y in
-                            store.profile.teenMode = (2026 - y) < 18
+                            store.profile.teenMode = (Calendar.current.component(.year, from: Date()) - y) < 18
                         }
                         HairLine()
                     }.stagger(2)

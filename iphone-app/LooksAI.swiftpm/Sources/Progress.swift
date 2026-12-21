@@ -1,0 +1,370 @@
+import SwiftUI
+
+// MARK: - Progress tab
+
+struct ProgressTabView: View {
+    @Environment(\.palette) private var p
+    @Environment(AppStore.self) private var store
+    private let week: [Double] = [0.9, 1.0, 0.8, 0.55, 0.0, 0.0, 0.0]
+
+    var body: some View {
+        Screen {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("WEEK 1 OF 6 · \(PlanDates.range(PlanDates.day(-3), PlanDates.day(3)).uppercased())")
+                        .font(.inter(12, .semibold)).foregroundStyle(p.secondary)
+                    Text("Progress").font(.screenTitle).foregroundStyle(p.text)
+                }
+                Spacer()
+                StreakPill()
+                AvatarLink()
+            }
+            .padding(.top, 8)
+
+            Card {
+                HStack(spacing: 18) {
+                    ZStack {
+                        Ring(progress: 18.0 / 27, size: 96, line: 10)
+                        VStack(spacing: 0) {
+                            Text("18/27").font(.inter(20, .bold)).foregroundStyle(p.text)
+                            Text("habits kept").font(.inter(9)).foregroundStyle(p.secondary)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("This week").font(.cardTitle).foregroundStyle(p.text)
+                        WeekBars(values: week).frame(height: 70)
+                    }
+                }
+            }
+            .stagger(0)
+
+            HStack(spacing: 8) {
+                mini("\(store.today.meals.count + 7)", "meals logged")
+                mini("\(store.lessonsDone.count + 2)", "lessons")
+                mini("\(store.today.quests.count + 2)", "quests")
+            }
+            .stagger(1)
+
+            SectionHeader(title: "Wins this week")
+            Card(padding: 0) {
+                VStack(spacing: 0) {
+                    win("Lights out by 11, two nights in a row", "Tue"); HairLine()
+                    win("Made overnight oats twice", "Mon"); HairLine()
+                    win("Morning skin routine, 3 of 3 days", "Tue")
+                }
+            }
+            .stagger(2)
+
+            NavigationLink(value: Route.checkIn) {
+                Card(padding: 12, radius: 18) {
+                    HStack(spacing: 12) {
+                        FacePhoto(radius: 10).frame(width: 44, height: 44)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Sunday check-in photo").font(.inter(14, .semibold)).foregroundStyle(p.text)
+                            Text("Same window, same angle. Only you see it.").font(.inter(11)).foregroundStyle(p.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(p.secondary)
+                    }
+                }
+            }
+            .buttonStyle(PressStyle())
+
+            HStack {
+                Text("Your week in 30 seconds").font(.section).foregroundStyle(p.text)
+                Spacer()
+                Text("Sunday").font(.small).foregroundStyle(p.secondary)
+            }
+            WeekRecap().stagger(3)
+
+            HStack(spacing: 10) {
+                NavigationLink(value: Route.progressPhotos) { MiniLink(icon: "photo.on.rectangle", title: "Your glow-up") }
+                NavigationLink(value: Route.weeklyReport) { MiniLink(icon: "doc.text", title: "Week 1 report") }
+            }
+            .buttonStyle(PressStyle())
+        }
+    }
+
+    private func mini(_ v: String, _ l: String) -> some View {
+        Card(padding: 12, radius: 16) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(v).font(.inter(22, .bold)).foregroundStyle(p.text).contentTransition(.numericText())
+                Text(l).font(.inter(10)).foregroundStyle(p.secondary)
+            }
+        }
+    }
+
+    private func win(_ t: String, _ d: String) -> some View {
+        HStack(spacing: 10) {
+            CheckCircle(done: true, size: 20)
+            Text(t).font(.inter(13)).foregroundStyle(p.text)
+            Spacer()
+            Text(d).font(.inter(11)).foregroundStyle(p.secondary)
+        }
+        .padding(12)
+    }
+}
+
+/// A grid of the week's moments that plays as a little slideshow when tapped.
+struct WeekRecap: View {
+    @State private var playing = false
+    @State private var index = 0
+    private let tiles = ["recap_oats", "recap_bowl", "recap_water", "recap_skin", "recap_salmon"]
+    private let timer = Timer.publish(every: 1.2, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        ZStack {
+            if playing {
+                PhotoTile(image: tiles[index], symbol: "sparkles", radius: 22)
+                    .id(index)
+                    .transition(.asymmetric(insertion: .scale(scale: 1.1).combined(with: .opacity), removal: .opacity))
+                VStack {
+                    HStack(spacing: 3) {
+                        ForEach(tiles.indices, id: \.self) { i in
+                            Capsule().fill(i <= index ? Color.white : .white.opacity(0.3)).frame(height: 3)
+                        }
+                    }
+                    .padding(12)
+                    Spacer()
+                }
+            } else {
+                Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+                    GridRow {
+                        PhotoTile(image: tiles[0], symbol: "sparkles", radius: 14)
+                        PhotoTile(image: tiles[1], symbol: "sparkles", radius: 14)
+                        PhotoTile(image: tiles[2], symbol: "drop", radius: 14)
+                    }
+                    GridRow {
+                        PhotoTile(image: tiles[3], symbol: "sparkles", radius: 14)
+                        PhotoTile(image: tiles[4], symbol: "fork.knife", radius: 14).gridCellColumns(2)
+                    }
+                }
+                Image(systemName: "play.fill").font(.system(size: 20)).foregroundStyle(Color(hex: 0x1B2418))
+                    .frame(width: 56, height: 56).background(Circle().fill(Color(hex: 0xC8EE7A)))
+                    .shadow(radius: 10)
+            }
+        }
+        .frame(height: 230)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) { playing.toggle(); index = 0 }
+            Haptics.tap()
+        }
+        .onReceive(timer) { _ in
+            guard playing else { return }
+            withAnimation(.easeInOut(duration: 0.5)) {
+                if index < tiles.count - 1 { index += 1 } else { playing = false; index = 0 }
+            }
+        }
+    }
+}
+
+// MARK: - Progress photos
+
+struct ProgressPhotosView: View {
+    @Environment(\.palette) private var p
+    @Environment(\.dismiss) private var dismiss
+    @State private var tab = "Photos"
+    @State private var selected = 2
+
+    var body: some View {
+        Screen {
+            HStack {
+                IconCircleButton(systemName: "chevron.left") { dismiss() }
+                Spacer()
+                Text("WEEK 6 · \(PlanDates.short(PlanDates.day(35)).uppercased())").font(.inter(12, .semibold)).foregroundStyle(p.secondary)
+                Spacer()
+                ShareLink(item: "My Looks AI glow-up") {
+                    Image(systemName: "square.and.arrow.up").foregroundStyle(p.text).frame(width: 36, height: 36).background(Circle().fill(p.card))
+                }
+            }
+            .padding(.top, 6)
+            Text("Your glow-up").font(.screenTitle).foregroundStyle(p.text)
+            SegmentedPills(options: ["This week", "Glow-up", "Photos"], selection: $tab)
+
+            if tab == "Photos" {
+                HStack { Text("Front").font(.cardTitle).foregroundStyle(p.text); Spacer(); Text("3 photos").font(.small).foregroundStyle(p.secondary) }
+                HStack(spacing: 8) {
+                    FacePhoto(radius: 16).frame(height: 180)
+                    FacePhoto(radius: 16, after: selected == 2).frame(height: 180)
+                        .id(selected)
+                        .transition(.opacity)
+                }
+                NavigationLink(value: Route.compare) {
+                    Label("Compare two dates", systemImage: "rectangle.split.2x1").font(.inter(14, .semibold)).foregroundStyle(p.text)
+                        .frame(maxWidth: .infinity).frame(height: 48).background(Capsule().fill(p.card))
+                }
+                .buttonStyle(PressStyle())
+                HStack(spacing: 8) {
+                    ForEach(0..<3, id: \.self) { i in
+                        Button { withAnimation(.easeInOut) { selected = i } } label: {
+                            ZStack(alignment: .bottomLeading) {
+                                FacePhoto(radius: 14, after: i == 2).frame(height: 120)
+                                VStack(alignment: .leading, spacing: 0) {
+                                    Text("Week \(i * 3)").font(.inter(11, .semibold))
+                                    Text(PlanDates.short(PlanDates.day(i * 21))).font(.inter(9))
+                                }
+                                .foregroundStyle(.white).padding(8)
+                            }
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(selected == i ? p.accent : .clear, lineWidth: 3))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                Card(padding: 12, radius: 18) {
+                    HStack {
+                        Image(systemName: "camera.fill").foregroundStyle(p.accentText)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Sunday photo is due").font(.inter(14, .semibold)).foregroundStyle(p.text)
+                            Text("Same spot, same light.").font(.inter(11)).foregroundStyle(p.secondary)
+                        }
+                        Spacer()
+                        NavigationLink(value: Route.checkIn) {
+                            Label("Take", systemImage: "camera.fill").font(.inter(12, .semibold)).foregroundStyle(p.onAccent)
+                                .padding(.horizontal, 12).frame(height: 32).background(Capsule().fill(p.accent))
+                        }
+                    }
+                }
+                Label("Only you can see these. Nothing is posted.", systemImage: "lock").font(.inter(11)).foregroundStyle(p.secondary)
+                    .frame(maxWidth: .infinity)
+            } else if tab == "Glow-up" {
+                BeforeAfterBox().frame(height: 420)
+            } else {
+                WeeklySummaryCard()
+            }
+        }
+    }
+}
+
+struct WeeklySummaryCard: View {
+    @Environment(\.palette) private var p
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("This week").font(.cardTitle).foregroundStyle(p.text)
+                WeekBars(values: [0.9, 1.0, 0.8, 0.55, 0.7, 0.4, 0.8]).frame(height: 100)
+                Text("You kept 21 of 27 habits. Sleep was your best area.").font(.inter(13)).foregroundStyle(p.secondary)
+            }
+        }
+    }
+}
+
+// MARK: - Weekly report
+
+struct WeeklyReportView: View {
+    @Environment(\.palette) private var p
+    @Environment(\.dismiss) private var dismiss
+    @State private var planned = false
+
+    var body: some View {
+        Screen {
+            HStack { IconCircleButton(systemName: "chevron.left") { dismiss() }; Spacer() }.padding(.top, 6)
+            Eyebrow(text: "\(PlanDates.weekdayLong(PlanDates.day(0))), \(PlanDates.short(PlanDates.day(0))) · Week 1 done")
+            Text("Week 1 report").font(.screenTitle).foregroundStyle(p.text)
+            Card {
+                HStack(spacing: 14) {
+                    ZStack {
+                        Ring(progress: 0.78, size: 70, line: 8)
+                        Text("78%").font(.inter(16, .bold)).foregroundStyle(p.text)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Habits kept").font(.inter(15, .semibold)).foregroundStyle(p.text)
+                        Text("Best day was Thursday").font(.inter(11)).foregroundStyle(p.secondary)
+                        Pill(text: "+340 XP", icon: "bolt.fill")
+                    }
+                    Spacer()
+                    PhotoTile(image: "habit_sleep", symbol: "bed.double", radius: 12).frame(width: 60, height: 60)
+                }
+            }
+            Text("You kept 21 of 27 habits. Sleep was your best area this week.").font(.inter(13)).foregroundStyle(p.secondary)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                area("Sleep", "6 of 7 nights", 6.0 / 7, "habit_sleep", "bed.double", 0)
+                area("Skin", "5 of 7 days", 5.0 / 7, "habit_skin", "drop", 1)
+                area("Food", "9 of 14 meals", 9.0 / 14, "habit_food", "fork.knife", 2)
+                area("Posture", "2 of 7 days", 2.0 / 7, "win_posture", "figure.stand", 3)
+            }
+            Text("Next week").font(.cardTitle).foregroundStyle(p.text)
+            VStack(alignment: .leading, spacing: 6) {
+                Eyebrow(text: "Week 2 · Skin routine")
+                Text("Add a 2-minute night routine").font(.inter(15, .semibold)).foregroundStyle(p.text)
+                Label("Posture was hardest. I moved your neck reset to 8:15, after breakfast.", systemImage: "sparkle")
+                    .font(.inter(11)).foregroundStyle(p.secondary)
+            }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 16).fill(p.chip))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(p.accent.opacity(0.6), lineWidth: 1))
+            PrimaryButton(title: planned ? "Week 2 is set" : "Plan week 2", icon: planned ? "checkmark" : "arrow.right", style: .lime) {
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { planned = true }
+                Haptics.success()
+            }
+        }
+    }
+
+    private func area(_ t: String, _ s: String, _ v: Double, _ img: String, _ sym: String, _ i: Int) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            PhotoTile(image: img, symbol: sym, radius: 12).frame(height: 80)
+            Text(t).font(.inter(14, .semibold)).foregroundStyle(p.text)
+            Text(s).font(.inter(11)).foregroundStyle(p.secondary)
+            Bar(progress: v)
+        }
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 16).fill(p.card))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(p.cardStroke, lineWidth: 1))
+        .stagger(i)
+    }
+}
+
+// MARK: - Compare two dates
+
+struct CompareDatesView: View {
+    @Environment(\.palette) private var p
+    @Environment(\.dismiss) private var dismiss
+    @State private var a = 0
+    @State private var b = 2
+    var body: some View {
+        Screen {
+            HStack {
+                IconCircleButton(systemName: "chevron.left") { dismiss() }
+                Spacer()
+                Text("Compare").font(.inter(16, .semibold)).foregroundStyle(p.text)
+                Spacer()
+                Color.clear.frame(width: 36, height: 36)
+            }
+            .padding(.top, 6)
+            BeforeAfterBox().frame(height: 440)
+            HStack(spacing: 10) {
+                picker("From", $a)
+                picker("To", $b)
+            }
+            InlineNote(icon: "lock", text: "Your photos stay on this phone. Looks AI never scores faces.")
+        }
+    }
+
+    private func picker(_ l: String, _ v: Binding<Int>) -> some View {
+        Menu {
+            ForEach(0..<3, id: \.self) { i in Button("Week \(i * 3) · \(PlanDates.short(PlanDates.day(i * 21)))") { v.wrappedValue = i } }
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(l).font(.inter(11)).foregroundStyle(p.secondary)
+                Text("Week \(v.wrappedValue * 3)").font(.inter(15, .semibold)).foregroundStyle(p.text)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: 14).fill(p.card))
+        }
+    }
+}
+
+/// The draggable before-and-after slider with its own state.
+struct BeforeAfterBox: View {
+    @State private var split: CGFloat = 0.5
+    var body: some View {
+        GeometryReader { g in
+            BeforeAfter(split: $split, height: g.size.height)
+        }
+        .onAppear {
+            withAnimation(.easeInOut(duration: 1.1).delay(0.3)) { split = 0.25 }
+            withAnimation(.easeInOut(duration: 1.1).delay(1.4)) { split = 0.5 }
+        }
+    }
+}

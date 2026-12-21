@@ -8,7 +8,7 @@ It runs on iOS 17 or later.
 You need a Mac with Xcode 15 or later (free from the Mac App Store) and your Apple ID.
 
 1. Download this branch: on GitHub open the `swiftui-app` branch, press **Code**, then **Download ZIP**, and unzip it.
-2. Open `iphone-app/LooksAI.swiftpm` by double-clicking it. Xcode opens it as an app project.
+2. Open Xcode, choose **File › Open…** and pick the `iphone-app/LooksAI.swiftpm` folder. Xcode opens it as an app project.
 3. In Xcode, click **Looks AI** at the top of the left sidebar, then **Signing & Capabilities**.
    Pick your Apple ID under **Team**. If none shows, use **Add Account…** and sign in. A free Apple ID works.
 4. Plug your iPhone into the Mac with a cable and unlock it. Tap **Trust** on the phone if it asks.

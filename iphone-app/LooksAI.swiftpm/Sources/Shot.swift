@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Opens the app straight on one screen, for Simulator screenshots.
 /// Launch with `-shot <name>` and optionally `-look aurora|matcha|clean`.
@@ -61,6 +62,9 @@ struct TourView: View {
     @State private var index = 0
     @State private var store: AppStore
     private let items = Tour.items
+    /// Screens recorded as short frame sequences, to show their animation.
+    private let motion: Set<String> = ["splash", "zoomOut", "firstQuest", "streak", "morningTip", "paywall",
+                                       "trialStarted", "analysing", "buildingPlan", "today", "water", "allDone"]
 
     init() {
         Shot.tourItem = Tour.items.first
@@ -74,28 +78,49 @@ struct TourView: View {
             .preferredColorScheme(store.palette.isDark ? .dark : .light)
             .tint(store.palette.accent)
             .id(index)
-            .task(id: index) { await announceAndWait() }
+            .task(id: index) { await capture() }
     }
 
-    private func announceAndWait() async {
+    @MainActor private func capture() async {
         guard index < items.count else { return }
         let item = items[index]
-        try? await Task.sleep(nanoseconds: 2_600_000_000)
-        let next = Tour.docs.appendingPathComponent("next.txt")
-        try? FileManager.default.removeItem(at: next)
-        try? "\(index) \(item.look)-\(item.name)".write(to: Tour.docs.appendingPathComponent("tour.txt"), atomically: true, encoding: .utf8)
-        while !FileManager.default.fileExists(atPath: next.path) {
-            try? await Task.sleep(nanoseconds: 250_000_000)
-            if Task.isCancelled { return }
+        let tag = String(format: "%03d-%@-%@", index, item.look, item.name)
+        let fm = FileManager.default
+        let shots = Tour.docs.appendingPathComponent("shots")
+        try? fm.createDirectory(at: shots, withIntermediateDirectories: true)
+        if motion.contains(item.name) && item.look == "aurora" {
+            let dir = Tour.docs.appendingPathComponent("frames/\(item.name)")
+            try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            for f in 0..<60 {
+                if let d = Tour.snapshot(scale: 1) { try? d.write(to: dir.appendingPathComponent(String(format: "%04d.jpg", f))) }
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+        } else {
+            try? await Task.sleep(nanoseconds: 2_800_000_000)
         }
-        try? FileManager.default.removeItem(at: next)
+        if let d = Tour.snapshot(scale: 2.5) { try? d.write(to: shots.appendingPathComponent(tag + ".jpg")) }
+        try? "\(index)".write(to: Tour.docs.appendingPathComponent("tour.txt"), atomically: true, encoding: .utf8)
         let n = index + 1
         guard n < items.count else {
-            try? "done".write(to: Tour.docs.appendingPathComponent("tour.txt"), atomically: true, encoding: .utf8)
+            try? "done".write(to: Tour.docs.appendingPathComponent("done.txt"), atomically: true, encoding: .utf8)
             return
         }
         Shot.tourItem = items[n]
         store = AppStore()
         index = n
+    }
+}
+
+extension Tour {
+    /// Draws the app's window into a JPEG.
+    @MainActor static func snapshot(scale: CGFloat) -> Data? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let win = scenes.flatMap({ $0.windows }).first(where: { $0.isKeyWindow }) ?? scenes.first?.windows.first else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        let image = UIGraphicsImageRenderer(bounds: win.bounds, format: format).image { _ in
+            win.drawHierarchy(in: win.bounds, afterScreenUpdates: false)
+        }
+        return image.jpegData(compressionQuality: 0.72)
     }
 }

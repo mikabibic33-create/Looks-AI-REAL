@@ -65,38 +65,22 @@ jobs:
           ITEMS="aurora:goals aurora:splash"
           for S in $A; do ITEMS="$ITEMS aurora:$S"; done
           for S in welcome looksAreas paywall today meals learn progress settings; do ITEMS="$ITEMS matcha:$S"; done
-          set -- $ITEMS; TOTAL=$#
           t 120 xcrun simctl launch "$DEV" $ID -tour "$ITEMS" >/dev/null 2>&1 || say "launch returned late"
           DATA=$(xcrun simctl get_app_container "$DEV" $ID data)
-          DOC="$DATA/Documents"; mkdir -p "$DOC"
+          DOC="$DATA/Documents"
           say "container $DATA"
-          LAST=""; K=0; N=0
-          ARR=($ITEMS)
-          for step in $(seq 1 3000); do
-            CUR=$(cat "$DOC/tour.txt" 2>/dev/null || true)
-            if [ "$CUR" = "done" ]; then say "tour done"; break; fi
-            if [ -n "$CUR" ] && [ "$CUR" != "$LAST" ]; then
-              LAST="$CUR"; IDX=${CUR%% *}; NAME=${CUR#* }
-              t 60 xcrun simctl io "$DEV" screenshot --type=jpeg "raw.jpg" >/dev/null 2>&1 || say "shot $NAME timed out"
-              [ -f raw.jpg ] && sips -Z 1000 -s format jpeg -s formatOptions 70 raw.jpg --out "out/shots/$(printf %03d $IDX)-$NAME.jpg" >/dev/null && rm -f raw.jpg
-              say "shot $IDX $NAME"
-              N=$((N+1)); [ $((N % 10)) -eq 0 ] && publish
-              NEXT_IDX=$((IDX+1))
-              NEXT=${ARR[$NEXT_IDX]:-}
-              NEXT_NAME=${NEXT#*:}
-              if [ -n "$NEXT" ] && [[ "$VIDS" == *" $NEXT_NAME "* ]] && [[ "$NEXT" == aurora:* ]]; then
-                xcrun simctl io "$DEV" recordVideo --codec=h264 --force "out/vids/$NEXT_NAME.mp4" >/dev/null 2>&1 &
-                REC=$!
-                sleep 1.5
-                touch "$DOC/next.txt"
-                sleep 10
-                kill -INT $REC 2>/dev/null || true; sleep 2; kill -9 $REC 2>/dev/null || true
-                say "video $NEXT_NAME"
-              else
-                touch "$DOC/next.txt"
-              fi
-            fi
-            sleep 0.5
+          for step in $(seq 1 240); do
+            sleep 10
+            cp -R "$DOC/shots/." out/shots/ 2>/dev/null || true
+            say "progress $(cat "$DOC/tour.txt" 2>/dev/null) shots $(ls out/shots | wc -l)"
+            [ $((step % 9)) -eq 0 ] && publish
+            [ -f "$DOC/done.txt" ] && { say "tour done"; break; }
           done
-          say "finished"; ls out/shots | wc -l; ls -la out/vids
+          cp -R "$DOC/shots/." out/shots/ 2>/dev/null || true
+          for d in "$DOC"/frames/*; do
+            [ -d "$d" ] || continue
+            n=$(basename "$d"); mkdir -p "out/frames/$n"
+            for f in "$d"/*.jpg; do sips -Z 700 -s format jpeg -s formatOptions 60 "$f" --out "out/frames/$n/$(basename "$f")" >/dev/null; done
+          done
+          say "finished"; ls out/shots | wc -l; ls out/frames
           publish

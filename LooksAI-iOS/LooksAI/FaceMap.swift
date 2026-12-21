@@ -47,6 +47,7 @@ struct FaceMapResult: Codable {
     var brows: String               // full, medium, light_or_sparse
     var browsUneven: Bool
     var skin: [String]              // redness, shine, dark_under_eyes
+    var debug: String? = nil
 
     var allPoints: [CGPoint] { regions.flatMap(\.points) }
     func region(_ n: String) -> [CGPoint] { regions.first { $0.name == n }?.points ?? [] }
@@ -110,6 +111,11 @@ enum FaceMapper {
         var r = FaceMapResult(faceCount: count, imageSize: size, faceRect: rect, regions: regions,
                               roll: deg(face.roll), yaw: deg(face.yaw), pitch: deg(face.pitch), quality: quality,
                               balance: [], proportions: [], parts: [:], findings: [], brows: "medium", browsUneven: false, skin: [])
+        if let c = lm.faceContour {
+            let n = c.normalizedPoints, pi = c.pointsInImage(imageSize: size)
+            func mm(_ v: [CGFloat]) -> String { String(format: "%.2f-%.2f", v.min() ?? 0, v.max() ?? 0) }
+            r.debug = "img \(Int(size.width))x\(Int(size.height)) bb x\(String(format: "%.2f", bb.minX)) y\(String(format: "%.2f", bb.minY)) w\(String(format: "%.2f", bb.width)) h\(String(format: "%.2f", bb.height)) rel \(imageRelative)\nnorm x \(mm(n.map { CGFloat($0.x) })) y \(mm(n.map { CGFloat($0.y) }))\npii x \(mm(pi.map { $0.x })) y \(mm(pi.map { $0.y })) rev \(VNDetectFaceLandmarksRequest.currentRevision)"
+        }
         Geometry(r: r).fill(&r)
         Pixels(cg: cg, r: r).fill(&r)
         r.findings = findings(r)

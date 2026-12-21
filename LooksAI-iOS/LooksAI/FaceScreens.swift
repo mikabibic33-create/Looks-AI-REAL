@@ -117,10 +117,6 @@ struct FaceScanScreen: View {
                     .frame(height: 2).shadow(color: Color(hex: 0xCEF668), radius: 6)
                     .offset(y: sweep ? g.size.height * 0.62 : g.size.height * 0.12)
                     .animation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true), value: sweep)
-                if Shot.active, let d = agent.map?.debug {
-                    Text(d).font(.system(size: 11, design: .monospaced)).foregroundStyle(.yellow)
-                        .padding(6).background(Color.black.opacity(0.7)).padding(.top, 110)
-                }
                 VStack(spacing: 0) {
                     ZStack {
                         Text("Scanning your face").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white)

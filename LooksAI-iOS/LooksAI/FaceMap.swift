@@ -47,7 +47,6 @@ struct FaceMapResult: Codable {
     var brows: String               // full, medium, light_or_sparse
     var browsUneven: Bool
     var skin: [String]              // redness, shine, dark_under_eyes
-    var debug: String? = nil
 
     var allPoints: [CGPoint] { regions.flatMap(\.points) }
     func region(_ n: String) -> [CGPoint] { regions.first { $0.name == n }?.points ?? [] }
@@ -76,26 +75,44 @@ enum FaceMapper {
         }.value
     }
 
-    /// Landmark points in image pixels, top-left origin. Vision's points are normally relative
-    /// to the face box; on some systems they come back relative to the whole image. Both readings
-    /// are worked out and the one that fills the face box is used.
-    private static func pts(_ r: VNFaceLandmarkRegion2D?, _ size: CGSize, box bb: CGRect, imageRelative: Bool) -> [CGPoint] {
-        guard let r else { return [] }
-        return r.normalizedPoints.map { p in
-            let x = imageRelative ? CGFloat(p.x) : bb.minX + CGFloat(p.x) * bb.width
-            let y = imageRelative ? CGFloat(p.y) : bb.minY + CGFloat(p.y) * bb.height
-            return CGPoint(x: x * size.width, y: (1 - y) * size.height)
-        }
-    }
+    /// Turns Vision's normalised landmark points into image pixels (top-left origin).
+    ///
+    /// Vision documents the points as relative to the face box. On iOS 26 they can come back
+    /// relative to a different, larger box (Apple developer forums thread 810143), which puts the
+    /// dots in a small cluster. When the points span far less than the face box, they are
+    /// stretched back over it using where landmarks normally sit inside the box.
+    private struct PointMapper {
+        let size: CGSize
+        let bb: CGRect
+        let fit: (x0: CGFloat, x1: CGFloat, y0: CGFloat, y1: CGFloat)?
 
-    /// True when the contour read as box-relative would be far smaller than the face box.
-    private static func pointsAreImageRelative(_ lm: VNFaceLandmarks2D, box bb: CGRect) -> Bool {
-        guard let c = lm.faceContour?.normalizedPoints, c.count > 3 else { return false }
-        let xs = c.map { CGFloat($0.x) }
-        let spanBoxRelative = (xs.max()! - xs.min()!) * bb.width
-        let spanImageRelative = xs.max()! - xs.min()!
-        // Box-relative contours span most of the box (about 0.8 to 1.0 of its width).
-        return abs(spanImageRelative - bb.width * 0.9) < abs(spanBoxRelative - bb.width * 0.9)
+        init(_ regions: [VNFaceLandmarkRegion2D?], size: CGSize, box: CGRect) {
+            self.size = size
+            bb = box
+            let all = regions.compactMap { $0 }.flatMap { $0.normalizedPoints }
+            let xs = all.map { CGFloat($0.x) }, ys = all.map { CGFloat($0.y) }
+            if let x0 = xs.min(), let x1 = xs.max(), let y0 = ys.min(), let y1 = ys.max(), x1 - x0 < 0.7, x1 > x0, y1 > y0 {
+                fit = (x0, x1, y0, y1)
+            } else {
+                fit = nil
+            }
+        }
+
+        func map(_ r: VNFaceLandmarkRegion2D?) -> [CGPoint] {
+            guard let r else { return [] }
+            return r.normalizedPoints.map { p in
+                var nx = CGFloat(p.x), ny = CGFloat(p.y)
+                if let f = fit {
+                    // Contour edges sit near 4% and 96% of the box width; chin near the bottom
+                    // (2%) and the top of the brows near 80% of the box height.
+                    nx = 0.04 + (nx - f.x0) / (f.x1 - f.x0) * 0.92
+                    ny = 0.02 + (ny - f.y0) / (f.y1 - f.y0) * 0.78
+                }
+                let x = bb.minX + nx * bb.width
+                let y = bb.minY + ny * bb.height
+                return CGPoint(x: x * size.width, y: (1 - y) * size.height)
+            }
+        }
     }
 
     private static func build(face: VNFaceObservation, lm: VNFaceLandmarks2D, size: CGSize, count: Int, quality: Double?, cg: CGImage) -> FaceMapResult {
@@ -105,17 +122,12 @@ enum FaceMapper {
             ("median", lm.medianLine), ("outerLips", lm.outerLips), ("innerLips", lm.innerLips),
             ("leftPupil", lm.leftPupil), ("rightPupil", lm.rightPupil)]
         let bb = face.boundingBox
-        let imageRelative = pointsAreImageRelative(lm, box: bb)
-        let regions = names.map { FaceRegion(name: $0.0, points: pts($0.1, size, box: bb, imageRelative: imageRelative)) }.filter { !$0.points.isEmpty }
+        let mapper = PointMapper(names.map { $0.1 }, size: size, box: bb)
+        let regions = names.map { FaceRegion(name: $0.0, points: mapper.map($0.1)) }.filter { !$0.points.isEmpty }
         let rect = CGRect(x: bb.minX * size.width, y: (1 - bb.maxY) * size.height, width: bb.width * size.width, height: bb.height * size.height)
         var r = FaceMapResult(faceCount: count, imageSize: size, faceRect: rect, regions: regions,
                               roll: deg(face.roll), yaw: deg(face.yaw), pitch: deg(face.pitch), quality: quality,
                               balance: [], proportions: [], parts: [:], findings: [], brows: "medium", browsUneven: false, skin: [])
-        if let c = lm.faceContour {
-            let n = c.normalizedPoints, pi = c.pointsInImage(imageSize: size)
-            func mm(_ v: [CGFloat]) -> String { String(format: "%.2f-%.2f", v.min() ?? 0, v.max() ?? 0) }
-            r.debug = "img \(Int(size.width))x\(Int(size.height)) bb x\(String(format: "%.2f", bb.minX)) y\(String(format: "%.2f", bb.minY)) w\(String(format: "%.2f", bb.width)) h\(String(format: "%.2f", bb.height)) rel \(imageRelative)\nnorm x \(mm(n.map { CGFloat($0.x) })) y \(mm(n.map { CGFloat($0.y) }))\npii x \(mm(pi.map { $0.x })) y \(mm(pi.map { $0.y })) rev \(VNDetectFaceLandmarksRequest.currentRevision)"
-        }
         Geometry(r: r).fill(&r)
         Pixels(cg: cg, r: r).fill(&r)
         r.findings = findings(r)

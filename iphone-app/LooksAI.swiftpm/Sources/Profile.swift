@@ -42,7 +42,7 @@ struct ProfileView: View {
             Card(padding: 14, radius: 18) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text("Level \(store.level + 1)").font(.inter(13, .semibold)).foregroundStyle(p.text)
+                        Text("Next: Level \(store.level + 1)").font(.inter(13, .semibold)).foregroundStyle(p.text)
                         Spacer()
                         Text("\(store.xp % 50) of 50 XP").font(.inter(12)).foregroundStyle(p.secondary)
                     }
@@ -687,7 +687,7 @@ struct WidgetsPreviewView: View {
                         lockCircle("flame", "\(store.streak)")
                         lockCircle("alarm", "6:45")
                     }
-                    Text("Widgets need a widget extension target in Xcode. This screen shows how they will look.")
+                    Text("A preview of the Home Screen and Lock Screen widgets. They arrive in an update.")
                         .font(.inter(11)).foregroundStyle(.white.opacity(0.7)).padding(.top, 10)
                 }
                 .padding(20)
@@ -720,6 +720,10 @@ struct PlanBillingView: View {
     @State private var remind = true
     @State private var plan = "Yearly"
 
+    private var trialStart: Date { store.profile.trialStart ?? Date() }
+    private func trialDay(_ n: Int) -> Date { Calendar.current.date(byAdding: .day, value: n, to: trialStart) ?? trialStart }
+    private var trialDaysIn: Int { max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: trialStart), to: Calendar.current.startOfDay(for: Date())).day ?? 0) }
+
     var body: some View {
         Screen {
             HStack {
@@ -735,18 +739,18 @@ struct PlanBillingView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Looks AI Plus").font(.inter(15, .semibold)).foregroundStyle(p.text)
-                        Text(store.profile.plan == .none ? "Free" : "Yearly · free trial").font(.inter(12)).foregroundStyle(p.secondary)
+                        Text(store.profile.plan == .none ? "Not started" : "Yearly · free trial").font(.inter(12)).foregroundStyle(p.secondary)
                     }
                     Spacer()
                 }
                 HStack(spacing: 3) {
-                    ForEach(0..<7, id: \.self) { i in Capsule().fill(i < 2 ? p.deep : p.track).frame(height: 4) }
+                    ForEach(0..<7, id: \.self) { i in Capsule().fill(i <= trialDaysIn ? p.deep : p.track).frame(height: 4) }
                 }
-                Text("Started \(PlanDates.short(PlanDates.day(-1)))").font(.inter(11)).foregroundStyle(p.secondary)
+                Text("Started \(PlanDates.short(trialDay(0)))").font(.inter(11)).foregroundStyle(p.secondary)
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Next charge").font(.inter(11)).foregroundStyle(p.secondary)
-                        Text("\(PlanDates.weekday(PlanDates.day(6))), \(PlanDates.short(PlanDates.day(6)))").font(.inter(15, .bold)).foregroundStyle(p.text)
+                        Text("\(PlanDates.weekday(trialDay(7))), \(PlanDates.short(trialDay(7)))").font(.inter(15, .bold)).foregroundStyle(p.text)
                     }
                     Spacer()
                     Text("$39.99").font(.inter(20, .bold)).foregroundStyle(p.text)
@@ -759,7 +763,7 @@ struct PlanBillingView: View {
                 VStack(spacing: 0) {
                     ToggleRow(icon: "bell", title: "Remind me before I pay", isOn: $remind).padding(12)
                     HairLine()
-                    RowItem(icon: "calendar", title: "Reminder date", value: PlanDates.short(PlanDates.day(4))).padding(12)
+                    RowItem(icon: "calendar", title: "Reminder date", value: PlanDates.short(trialDay(5))).padding(12)
                 }
             }
             Text("Change plan").font(.cardTitle).foregroundStyle(p.text)
@@ -815,7 +819,7 @@ struct CancelTrialView: View {
         Screen {
             HStack { IconCircleButton(systemName: "chevron.left") { dismiss() }; Spacer() }.padding(.top, 6)
             Text("Before you go").font(.screenTitle).foregroundStyle(p.text)
-            Text("You can keep using Looks AI Plus until \(PlanDates.short(PlanDates.day(6))). After that, you keep your progress on the free plan.")
+            Text("You can keep using Looks AI Plus until \(PlanDates.short(Calendar.current.date(byAdding: .day, value: 7, to: store.profile.trialStart ?? Date()) ?? Date())). After that, you keep your progress on the free plan.")
                 .font(.inter(13)).foregroundStyle(p.secondary)
             HStack(spacing: 8) {
                 keep("Quests done", "\(store.xp / 10)")

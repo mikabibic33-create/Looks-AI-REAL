@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - Progress tab
 
@@ -180,7 +181,7 @@ struct ProgressPhotosView: View {
             HStack {
                 IconCircleButton(systemName: "chevron.left") { dismiss() }
                 Spacer()
-                Text("WEEK 6 · \(PlanDates.short(PlanDates.day(35)).uppercased())").font(.inter(12, .semibold)).foregroundStyle(p.secondary)
+                Text("YOUR PHOTOS").font(.inter(12, .semibold)).foregroundStyle(p.secondary)
                 Spacer()
                 ShareLink(item: "My Looks AI glow-up") {
                     Image(systemName: "square.and.arrow.up").foregroundStyle(p.text).frame(width: 36, height: 36).background(Circle().fill(p.card))
@@ -191,32 +192,49 @@ struct ProgressPhotosView: View {
             SegmentedPills(options: ["This week", "Glow-up", "Photos"], selection: $tab)
 
             if tab == "Photos" {
-                HStack { Text("Front").font(.cardTitle).foregroundStyle(p.text); Spacer(); Text("3 photos").font(.small).foregroundStyle(p.secondary) }
+                let items = photoItems
+                HStack { Text("Front").font(.cardTitle).foregroundStyle(p.text); Spacer(); Text(items.count == 1 ? "1 photo" : "\(items.count) photos").font(.small).foregroundStyle(p.secondary) }
                 HStack(spacing: 8) {
-                    FacePhoto(radius: 16).frame(height: 180)
-                    FacePhoto(radius: 16, after: selected == 2).frame(height: 180)
-                        .id(selected)
-                        .transition(.opacity)
+                    PhotoThumb(item: items[0], radius: 16).frame(height: 180)
+                    if items.count > 1 {
+                        PhotoThumb(item: items[min(selected, items.count - 1)], radius: 16).frame(height: 180)
+                            .id(selected)
+                            .transition(.opacity)
+                    } else {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous).fill(p.card)
+                            .overlay(
+                                VStack(spacing: 6) {
+                                    Image(systemName: "camera").foregroundStyle(p.secondary)
+                                    Text("Your first Sunday photo goes here").font(.inter(11)).foregroundStyle(p.secondary)
+                                        .multilineTextAlignment(.center)
+                                }.padding(12)
+                            )
+                            .frame(height: 180)
+                    }
                 }
-                NavigationLink(value: Route.compare) {
-                    Label("Compare two dates", systemImage: "rectangle.split.2x1").font(.inter(14, .semibold)).foregroundStyle(p.text)
-                        .frame(maxWidth: .infinity).frame(height: 48).background(Capsule().fill(p.card))
-                }
-                .buttonStyle(PressStyle())
-                HStack(spacing: 8) {
-                    ForEach(0..<3, id: \.self) { i in
-                        Button { withAnimation(.easeInOut) { selected = i } } label: {
-                            ZStack(alignment: .bottomLeading) {
-                                FacePhoto(radius: 14, after: i == 2).frame(height: 120)
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Text("Week \(i * 3)").font(.inter(11, .semibold))
-                                    Text(PlanDates.short(PlanDates.day(i * 21))).font(.inter(9))
+                if items.count > 1 {
+                    NavigationLink(value: Route.compare) {
+                        Label("Compare two dates", systemImage: "rectangle.split.2x1").font(.inter(14, .semibold)).foregroundStyle(p.text)
+                            .frame(maxWidth: .infinity).frame(height: 48).background(Capsule().fill(p.card))
+                    }
+                    .buttonStyle(PressStyle())
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(items.indices, id: \.self) { i in
+                                Button { withAnimation(.easeInOut) { selected = i } } label: {
+                                    ZStack(alignment: .bottomLeading) {
+                                        PhotoThumb(item: items[i], radius: 14).frame(width: 104, height: 120)
+                                        VStack(alignment: .leading, spacing: 0) {
+                                            Text(items[i].label).font(.inter(11, .semibold))
+                                            Text(items[i].date).font(.inter(9))
+                                        }
+                                        .foregroundStyle(.white).padding(8)
+                                    }
+                                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(selected == i ? p.accent : .clear, lineWidth: 3))
                                 }
-                                .foregroundStyle(.white).padding(8)
+                                .buttonStyle(.plain)
                             }
-                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(selected == i ? p.accent : .clear, lineWidth: 3))
                         }
-                        .buttonStyle(.plain)
                     }
                 }
                 Card(padding: 12, radius: 18) {
@@ -240,6 +258,40 @@ struct ProgressPhotosView: View {
             } else {
                 WeeklySummaryCard()
             }
+        }
+    }
+}
+
+struct PhotoItem {
+    let label: String
+    let date: String
+    let image: UIImage?
+    var after = false
+}
+
+extension ProgressPhotosView {
+    /// Day one plus every Sunday photo saved on this phone. Screenshots use a sample set.
+    var photoItems: [PhotoItem] {
+        if Shot.active {
+            return [PhotoItem(label: "Week 0", date: PlanDates.short(PlanDates.day(-42)), image: nil),
+                    PhotoItem(label: "Week 3", date: PlanDates.short(PlanDates.day(-21)), image: nil),
+                    PhotoItem(label: "Week 6", date: PlanDates.short(PlanDates.day(0)), image: nil, after: true)]
+        }
+        let weekly = PhotoVault.weekly()
+        return [PhotoItem(label: "Day one", date: "", image: PhotoVault.load())]
+            + weekly.enumerated().map { PhotoItem(label: "Week \($0.offset + 1)", date: PlanDates.short($0.element.0), image: $0.element.1) }
+    }
+}
+
+struct PhotoThumb: View {
+    let item: PhotoItem
+    var radius: CGFloat = 14
+    var body: some View {
+        if let img = item.image {
+            Color.clear.overlay { Image(uiImage: img).resizable().scaledToFill() }
+                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        } else {
+            FacePhoto(radius: radius, after: item.after)
         }
     }
 }

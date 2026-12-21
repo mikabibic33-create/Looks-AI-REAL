@@ -120,7 +120,7 @@ struct LearnView: View {
         Screen {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("LESSON 3 OF 12 · WEEK 1").font(.inter(12, .semibold)).foregroundStyle(p.secondary)
+                    Text("LESSON \(min(store.lessonsDone.count + 1, 12)) OF 12").font(.inter(12, .semibold)).foregroundStyle(p.secondary)
                     Text("Learn").font(.screenTitle).foregroundStyle(p.text)
                 }
                 Spacer()
@@ -244,6 +244,7 @@ struct LearnView: View {
 struct LearnHubView: View {
     @Environment(\.palette) private var p
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppStore.self) private var store
     private let sections: [(String, String, String, Route)] = [
         ("Skin", "Routine by skin type, acne, SPF", "lesson_skin", .lesson("skin-routine")),
         ("Hair", "Barber script, styling", "lesson_hair", .lesson("hair")),
@@ -262,7 +263,7 @@ struct LearnHubView: View {
     var body: some View {
         Screen {
             HStack { IconCircleButton(systemName: "chevron.left") { dismiss() }; Spacer() }.padding(.top, 6)
-            Text("WEEK 4 · 4 LESSONS THIS WEEK").font(.inter(12, .semibold)).foregroundStyle(p.secondary)
+            Text("\(store.lessonsDone.count) LESSONS DONE").font(.inter(12, .semibold)).foregroundStyle(p.secondary)
             Text("Learn").font(.screenTitle).foregroundStyle(p.text)
             NavigationLink(value: Route.lesson("gua-sha")) {
                 UpNextCard(image: "lesson_guasha", tag: "Today's 2-min lesson", title: "Gua sha for morning puffiness", sub: "5 steps · light pressure")

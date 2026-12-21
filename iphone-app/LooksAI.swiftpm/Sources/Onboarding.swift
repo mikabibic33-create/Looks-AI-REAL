@@ -549,7 +549,7 @@ struct FirstWeekView: View {
                                 Text("Sleep and skin, 7 days").font(.row).foregroundStyle(p.text)
                             }
                             Spacer()
-                            Pill(text: "3 quests a day")
+                            Pill(text: "9 quests a day")
                         }
                     }.stagger(2)
                     ForEach(Array(items.enumerated()), id: \.offset) { i, it in

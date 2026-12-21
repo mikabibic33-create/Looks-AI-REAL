@@ -23,6 +23,7 @@ struct Profile: Codable, Equatable {
     var theme: LookTheme = .matcha
     var tipTime: String? = "8:00 AM"
     var tipsOn: Bool? = true
+    var trialStart: Date? = nil
 
     enum Audience: String, Codable { case men = "Men", women = "Women" }
     enum Plan: String, Codable { case none, trial, yearly, monthly }

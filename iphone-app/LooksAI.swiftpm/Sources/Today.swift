@@ -520,7 +520,7 @@ struct AllDoneView: View {
                 Text("All done for today").font(.inter(28, .bold)).foregroundStyle(p.text).padding(.top, 30)
                 Text("Go enjoy your evening, \(store.profile.name).").font(.body15).foregroundStyle(p.secondary).padding(.top, 6)
                 HStack(spacing: 10) {
-                    statCard(icon: "bolt.fill", label: "XP today", value: "+50")
+                    statCard(icon: "bolt.fill", label: "XP today", value: "+\(store.today.quests.count * 10 + store.today.meals.count * 10)")
                     statCard(icon: "flame.fill", label: "Day streak", value: "\(store.streak)")
                 }
                 .padding(.top, 24)

@@ -343,7 +343,7 @@ struct DayOnePhotoView: View {
                         Image(systemName: "checkmark.circle.fill").font(.system(size: 26)).foregroundStyle(p.accent)
                             .background(Circle().fill(.white)).padding(8)
                             .scaleEffect(pop ? 1 : 0.1)
-                        VStack { Spacer(); HStack { Text("Front · Dec 13").font(.inter(11, .semibold)).foregroundStyle(.white).padding(8); Spacer() } }
+                        VStack { Spacer(); HStack { Text("Front · \(PlanDates.short(PlanDates.day(0)))").font(.inter(11, .semibold)).foregroundStyle(.white).padding(8); Spacer() } }
                     }
                     .frame(maxWidth: .infinity)
                     .scaleEffect(pop ? 1 : 0.92)
@@ -476,7 +476,7 @@ struct FaceScanView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         Text("Mapping \(points * 8) points").font(.inter(14, .semibold)).foregroundStyle(p.text)
-                            .contentTransition(.numericText())
+                            .monospacedDigit()
                         Spacer()
                         Text("\(Int(reveal * 100))%").font(.inter(14, .semibold)).foregroundStyle(p.text)
                     }

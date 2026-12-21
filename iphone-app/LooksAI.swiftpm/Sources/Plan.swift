@@ -1230,6 +1230,7 @@ struct FreeTrialView: View {
         Haptics.success()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
             store.profile.plan = .trial
+            store.profile.trialStart = Date()
             nav.next()
         }
     }

@@ -374,6 +374,7 @@ struct AnalysingView: View {
     let nav: OnbNav
     @State private var progress = 0.0
     @State private var shown = 0
+    @State private var left = false
     @State private var done = 0
     @State private var sweep = false
     private let steps = [("Checking light and angle", "Your photo looks clear"),
@@ -398,7 +399,7 @@ struct AnalysingView: View {
                 Text("\(shown)%").font(.inter(40, .bold)).foregroundStyle(p.text)
                     .contentTransition(.numericText(value: Double(shown)))
             }.padding(.horizontal, 30)
-            Bar(progress: progress, height: 6).padding(.horizontal, 30)
+            Bar(progress: Double(shown) / 100, height: 6).padding(.horizontal, 30)
             Text("This takes about 20 seconds.").font(.small).foregroundStyle(p.secondary)
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(steps.indices, id: \.self) { i in
@@ -429,6 +430,8 @@ struct AnalysingView: View {
                     withAnimation(.snappy(duration: 0.12)) { shown = Int((eased * 100).rounded()) }
                 }
                 shown = 100
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                if !left { nav.next() }
             }
             for i in 1...3 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.4 * Double(i)) {
@@ -436,8 +439,8 @@ struct AnalysingView: View {
                     Haptics.tap()
                 }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 5.0) { nav.next() }
         }
+        .onDisappear { left = true }
     }
 }
 

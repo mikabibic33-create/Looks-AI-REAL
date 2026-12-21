@@ -261,6 +261,7 @@ struct BuildingPlanView: View {
     let nav: OnbNav
     @State private var progress = 0.0
     @State private var shown = 0
+    @State private var left = false
     @State private var done = 0
     private let rows: [(String, String, String)] = [
         ("moon", "Sleep", "Wind down at 10:30 pm"),
@@ -281,14 +282,14 @@ struct BuildingPlanView: View {
             ZStack {
                 Circle().fill(p.chip).frame(width: 150, height: 150)
                 Circle().stroke(p.track, lineWidth: 6).frame(width: 176, height: 176)
-                Circle().trim(from: 0, to: progress)
+                Circle().trim(from: 0, to: Double(shown) / 100)
                     .stroke(p.deep, style: StrokeStyle(lineWidth: 6, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .frame(width: 176, height: 176)
                 Circle().fill(p.accent).frame(width: 12, height: 12)
                     .overlay(Circle().stroke(p.deep, lineWidth: 2))
                     .offset(y: -88)
-                    .rotationEffect(.degrees(360 * progress))
+                    .rotationEffect(.degrees(360 * Double(shown) / 100))
                 VStack(spacing: 6) {
                     GloHead(size: 46)
                     Text("\(shown)%").font(.inter(20, .bold)).foregroundStyle(p.text)
@@ -339,6 +340,8 @@ struct BuildingPlanView: View {
                     withAnimation(.snappy(duration: 0.12)) { shown = Int((eased * 100).rounded()) }
                 }
                 shown = 100
+                try? await Task.sleep(nanoseconds: 600_000_000)
+                if !left { nav.next() }
             }
             for i in 1...4 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.0 * Double(i)) {
@@ -346,8 +349,8 @@ struct BuildingPlanView: View {
                     Haptics.tap()
                 }
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 4.8) { nav.next() }
         }
+        .onDisappear { left = true }
     }
 }
 

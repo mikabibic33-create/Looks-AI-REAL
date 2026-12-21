@@ -9,19 +9,23 @@ struct WelcomeView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            GlowWordmark(height: 28)
+            GlowWordmark(height: 38)
             .frame(maxWidth: .infinity)
             .padding(.top, 10)
 
-            HStack(spacing: 10) {
-                PhotoTile(image: "welcome_woman", symbol: "face.smiling", radius: 30)
-                    .frame(height: 250)
-                    .offset(y: float ? -6 : 6)
-                PhotoTile(image: "welcome_man", symbol: "face.smiling", radius: 30)
-                    .frame(height: 250)
-                    .offset(y: float ? 8 : -8)
+            // Figma: unequal tops, big opposite corners (top-left on her, bottom-right on him).
+            HStack(alignment: .top, spacing: 8) {
+                PhotoTile(image: "welcome_woman", symbol: "face.smiling",
+                          corners: RectangleCornerRadii(topLeading: 96, bottomLeading: 24, bottomTrailing: 24, topTrailing: 24))
+                    .frame(height: 300)
+                    .offset(y: float ? -4 : 4)
+                PhotoTile(image: "welcome_man", symbol: "face.smiling",
+                          corners: RectangleCornerRadii(topLeading: 24, bottomLeading: 24, bottomTrailing: 96, topTrailing: 24))
+                    .frame(height: 300)
+                    .padding(.top, 16)
+                    .offset(y: float ? 5 : -5)
             }
-            .padding(.top, 22)
+            .padding(.top, 16)
             .stagger(0)
 
             Spacer(minLength: 20)
@@ -108,6 +112,8 @@ struct AboutYouView: View {
         }
     }
 
+    static let tileCorners = RectangleCornerRadii(topLeading: 3, bottomLeading: 3, bottomTrailing: 3, topTrailing: 28)
+
     private func audienceTile(_ a: Profile.Audience, image: String) -> some View {
         let selected = store.profile.tipsFor == a
         return Button {
@@ -115,7 +121,7 @@ struct AboutYouView: View {
             Haptics.tap()
         } label: {
             VStack(spacing: 0) {
-                PhotoTile(image: image, symbol: "person.fill", radius: 0).frame(height: 110)
+                PhotoTile(image: image, symbol: "person.fill", radius: 0).frame(height: 100)
                 HStack {
                     Text(a.label).font(.inter(14, .semibold)).foregroundStyle(selected && !p.isDark ? p.deep : p.text)
                     Spacer()
@@ -125,9 +131,9 @@ struct AboutYouView: View {
                 .background(selected ? p.chip : .clear)
             }
             .background(p.card)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(selected ? p.deep : p.cardStroke, lineWidth: selected ? 2 : 1))
+            .clipShape(UnevenRoundedRectangle(cornerRadii: Self.tileCorners, style: .continuous))
+            .overlay(UnevenRoundedRectangle(cornerRadii: Self.tileCorners, style: .continuous)
+                .strokeBorder(selected ? (p.isDark ? p.accent : p.deep) : p.cardStroke, lineWidth: selected ? 1.5 : 1))
             .scaleEffect(selected ? 1.0 : 0.97)
         }
         .buttonStyle(PressStyle())
@@ -197,9 +203,9 @@ struct YourBodyView: View {
 
     private var activityNote: String {
         switch store.profile.activity {
-        case "Low": return "Mostly sitting, little walking."
-        case "Some": return "You walk most days or train once or twice a week."
-        case "Very": return "You train or play sport 5 or more days a week."
+        case "Low": return "You mostly sit during the day."
+        case "Some": return "You train or walk 1–2 days a week."
+        case "Very": return "You train or walk 5+ days a week."
         default: return "You train or walk 3–4 days a week."
         }
     }
@@ -361,7 +367,7 @@ struct GoalsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            OnbHeader(nav: nav, index: 2)
+            EditorialHeader(nav: nav, current: 2, total: 7)
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 16) {
                     Eyebrow(text: "Step 3 of 7").stagger(0)
@@ -369,13 +375,17 @@ struct GoalsView: View {
                     Text("Pick any. We start with 3 small wins and add more as they stick.")
                         .font(.body15).foregroundStyle(p.secondary).stagger(2)
                     // Bento, as in Figma: Sleep tall on the left, Skin and Food stacked on the right.
-                    HStack(spacing: 8) {
-                        goalTile(tiles[0].0, tiles[0].1, tiles[0].2, height: 160).stagger(3)
-                        VStack(spacing: 8) {
-                            goalTile(tiles[1].0, tiles[1].1, tiles[1].2, height: 76).stagger(4)
-                            goalTile(tiles[2].0, tiles[2].1, tiles[2].2, height: 76).stagger(5)
+                    GeometryReader { geo in
+                        let left = (geo.size.width - 12) * 156 / 341
+                        HStack(spacing: 12) {
+                            goalTile(tiles[0].0, tiles[0].1, tiles[0].2, height: 242).frame(width: left).stagger(3)
+                            VStack(spacing: 12) {
+                                goalTile(tiles[1].0, tiles[1].1, tiles[1].2, height: 116).stagger(4)
+                                goalTile(tiles[2].0, tiles[2].1, tiles[2].2, height: 114).stagger(5)
+                            }
                         }
                     }
+                    .frame(height: 242)
                     Card(padding: 4) {
                         VStack(spacing: 0) {
                             ForEach(rows, id: \.0) { r in
@@ -412,18 +422,19 @@ struct GoalsView: View {
         let on = store.profile.goals.contains(title)
         return Button { toggle(title) } label: {
             ZStack(alignment: .bottomLeading) {
-                PhotoTile(image: img, symbol: "sparkles", radius: 14)
-                LinearGradient(colors: [.clear, .black.opacity(0.72)], startPoint: .center, endPoint: .bottom)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.inter(height > 100 ? 15 : 14, .bold)).foregroundStyle(.white)
-                    Text(sub).font(.inter(10)).foregroundStyle(.white.opacity(0.85))
-                }.padding(10)
-                VStack { HStack { Spacer(); CheckCircle(done: on, size: 20) }; Spacer() }.padding(7)
+                PhotoTile(image: img, symbol: "sparkles", radius: 20)
+                LinearGradient(stops: [.init(color: .clear, location: 0.28), .init(color: Color(hex: 0x08110B).opacity(0.8), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.inter(18, .bold)).foregroundStyle(.white)
+                    Text(sub).font(.inter(13)).foregroundStyle(.white.opacity(0.9))
+                }.padding(.leading, 14).padding(.bottom, 14)
+                VStack { HStack { Spacer(); CheckCircle(done: on, size: 24) }; Spacer() }.padding(12)
             }
             .frame(maxWidth: .infinity)
             .frame(height: height)
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(on ? p.accent : .clear, lineWidth: 2.5))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(on ? Color(hex: 0x91C72A) : .clear, lineWidth: 3))
             .scaleEffect(on ? 1 : 0.97)
         }
         .buttonStyle(PressStyle())
@@ -439,14 +450,13 @@ struct LooksAreasView: View {
     private let areas: [(String, String)] = [
         ("Jaw & face", "More definition"), ("Skin", "Clear, even skin"),
         ("Hair", "A cut that suits you"), ("Brows & beard", "Clean lines"),
-        ("Neck & posture", "Stand taller"), ("Under the eyes", "Look less tired")
+        ("Neck & posture", "Stand taller")
     ]
     /// Label, the area it picks, label position and the point on the face it marks.
     private let pins: [(String, String, CGPoint, CGPoint)] = [
         ("Hair", "Hair", CGPoint(x: 0.17, y: 0.13), CGPoint(x: 0.42, y: 0.11)),
         ("Brows", "Brows & beard", CGPoint(x: 0.85, y: 0.35), CGPoint(x: 0.61, y: 0.44)),
-        ("Eyes", "Under the eyes", CGPoint(x: 0.15, y: 0.50), CGPoint(x: 0.39, y: 0.56)),
-        ("Skin", "Skin", CGPoint(x: 0.86, y: 0.64), CGPoint(x: 0.65, y: 0.68)),
+        ("Skin", "Skin", CGPoint(x: 0.15, y: 0.58), CGPoint(x: 0.37, y: 0.66)),
         ("Jaw", "Jaw & face", CGPoint(x: 0.15, y: 0.80), CGPoint(x: 0.34, y: 0.84)),
         ("Posture", "Neck & posture", CGPoint(x: 0.84, y: 0.91), CGPoint(x: 0.56, y: 0.97))
     ]
@@ -463,7 +473,8 @@ struct LooksAreasView: View {
                     GeometryReader { geo in
                         let w = geo.size.width, h = geo.size.height
                         ZStack {
-                            PhotoTile(image: "face_after", symbol: "person.crop.square", radius: 26)
+                            PhotoTile(image: "face_after", symbol: "person.crop.square",
+                                      corners: RectangleCornerRadii(topLeading: 3, bottomLeading: 50, bottomTrailing: 3, topTrailing: 50))
                             ForEach(pins, id: \.0) { pin in
                                 let on = store.profile.looksAreas.contains(pin.1)
                                 Path { line in
@@ -487,7 +498,7 @@ struct LooksAreasView: View {
                             }
                         }
                     }
-                    .frame(height: 232)
+                    .frame(height: 262)
                     .stagger(2)
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
                         ForEach(Array(areas.enumerated()), id: \.offset) { i, a in
@@ -536,14 +547,39 @@ struct TrainView: View {
     let nav: OnbNav
     private let groups: [(String, String)] = [
         ("Chest", "Push-ups"), ("Shoulders", "Wider frame"), ("Arms", "Biceps, triceps"), ("Back", "Posture"),
-        ("Core", "Abs, obliques"), ("Legs & glutes", "Balance"), ("Neck", "Stability"), ("Mobility", "Hips, ankles")
+        ("Core", "Abs, sides"), ("Legs & glutes", "Balance"), ("Neck", "Stability"), ("Mobility", "Hips, delts")
     ]
 
     private func toggle(_ g: String) {
         withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
             if store.profile.trainGroups.contains(g) { store.profile.trainGroups.remove(g) } else { store.profile.trainGroups.insert(g) }
         }
-        Haptics.tap()
+        Haptics.tick()
+    }
+
+    private func chip(_ g: (String, String)) -> some View {
+        let on = store.profile.trainGroups.contains(g.0)
+        return Button { toggle(g.0) } label: {
+            VStack(spacing: 1) {
+                Text(g.0).font(.inter(12, .semibold)).foregroundStyle(on && !p.isDark ? p.deep : p.text)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                Text(g.1).font(.inter(10.5)).foregroundStyle(p.secondary).lineLimit(1).minimumScaleFactor(0.75)
+            }
+            .frame(maxWidth: .infinity).frame(height: 43)
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(on ? p.chip : p.card))
+            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .strokeBorder(on ? (p.isDark ? p.accent : p.deep) : p.cardStroke, lineWidth: on ? 1.5 : 1))
+            .overlay(alignment: .topTrailing) {
+                if on {
+                    Image(systemName: "checkmark").font(.system(size: 7, weight: .heavy)).foregroundStyle(p.onDeep)
+                        .frame(width: 14, height: 14)
+                        .background(Circle().fill(p.isDark ? p.accent : p.deep))
+                        .offset(x: 2, y: -5)
+                        .transition(.scale(scale: 0.78).combined(with: .opacity))
+                }
+            }
+        }
+        .buttonStyle(PressStyle())
     }
 
     var body: some View {
@@ -555,32 +591,21 @@ struct TrainView: View {
                     Text("Tap a muscle group to add short workouts.").font(.body15).foregroundStyle(p.secondary).stagger(1)
                     BodyFigure(selected: store.profile.trainGroups, onTap: toggle)
                         .frame(height: 158).padding(.vertical, 4).stagger(2)
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
-                        ForEach(groups, id: \.0) { g in
-                            let on = store.profile.trainGroups.contains(g.0)
-                            Button { toggle(g.0) } label: {
-                                VStack(spacing: 2) {
-                                    Text(g.0).font(.inter(12, .semibold)).foregroundStyle(on && !p.isDark ? p.deep : p.text)
-                                        .lineLimit(1).minimumScaleFactor(0.7)
-                                    Text(g.1).font(.inter(9.5)).foregroundStyle(p.secondary).lineLimit(1).minimumScaleFactor(0.8)
-                                }
-                                .frame(maxWidth: .infinity).padding(.vertical, 7)
-                                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(on ? p.chip : p.card))
-                                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .stroke(on ? (p.isDark ? p.accent : p.deep) : p.cardStroke, lineWidth: on ? 1.2 : 1))
-                                .overlay(alignment: .topTrailing) {
-                                    if on {
-                                        Image(systemName: "checkmark").font(.system(size: 6.5, weight: .heavy)).foregroundStyle(p.onDeep)
-                                            .frame(width: 13, height: 13)
-                                            .background(Circle().fill(p.isDark ? p.accent : p.deep))
-                                            .overlay(Circle().stroke(p.background, lineWidth: 1.5))
-                                            .offset(x: 4, y: -4)
-                                            .transition(.scale.combined(with: .opacity))
+                    // Two rows of four with Figma's column widths (69, 95, 88, 78).
+                    GeometryReader { geo in
+                        let widths: [CGFloat] = [69, 95, 88, 78].map { ($0 / 330) * (geo.size.width - 15) }
+                        VStack(spacing: 5) {
+                            ForEach(0..<2, id: \.self) { row in
+                                HStack(spacing: 5) {
+                                    ForEach(0..<4, id: \.self) { col in
+                                        chip(groups[row * 4 + col]).frame(width: widths[col])
                                     }
                                 }
-                            }.buttonStyle(PressStyle())
+                            }
                         }
-                    }.stagger(3)
+                    }
+                    .frame(height: 91)
+                    .stagger(3)
                     HairLine().padding(.vertical, 2)
                     Text("Where do you train?").font(.row).foregroundStyle(p.text)
                     Segmented(options: ["Gym", "Home", "Not yet"], selection: Binding(
@@ -681,8 +706,8 @@ struct FirstWeekView: View {
                                 .font(.inter(10.5)).foregroundStyle(p.secondary)
                         }
                     }
-                    .padding(.horizontal, 14).padding(.vertical, 12)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(p.chip))
+                    .padding(.horizontal, 14).frame(height: 68)
+                    .background(UnevenRoundedRectangle(cornerRadii: RectangleCornerRadii(topLeading: 3, bottomLeading: 3, bottomTrailing: 3, topTrailing: 24), style: .continuous).fill(p.chip))
                     .stagger(2)
 
                     VStack(spacing: 0) {
@@ -690,7 +715,7 @@ struct FirstWeekView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack(spacing: 10) {
                                     Text(String(format: "%02d", i + 1)).font(.inter(10, .semibold)).foregroundStyle(p.accentText)
-                                    Text(sec.title).font(.inter(15, .semibold)).foregroundStyle(p.isDark ? p.text : p.deep)
+                                    Text(sec.title).font(.inter(17, .semibold)).foregroundStyle(p.isDark ? p.text : p.deep)
                                     Spacer()
                                     Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold))
                                         .foregroundStyle(p.isDark ? p.accent : p.deep)
@@ -698,9 +723,9 @@ struct FirstWeekView: View {
                                 }
                                 ForEach(sec.rows, id: \.0) { r in
                                     HStack {
-                                        Text(r.0).font(.inter(12)).foregroundStyle(p.text)
+                                        Text(r.0).font(.inter(14, .medium)).foregroundStyle(p.text)
                                         Spacer()
-                                        Text(r.1).font(.inter(11)).foregroundStyle(p.secondary)
+                                        Text(r.1).font(.inter(13)).foregroundStyle(p.secondary)
                                     }
                                     .padding(.leading, 24)
                                 }
@@ -732,4 +757,37 @@ struct FirstWeekView: View {
 
 extension String {
     var capitalizedFirst: String { self.prefix(1).uppercased() + String(self.dropFirst()) }
+}
+
+
+/// Figma's editorial header (goals screen): round back button and lime dots.
+struct EditorialHeader: View {
+    @Environment(\.palette) private var p
+    let nav: OnbNav
+    let current: Int
+    var total = 7
+
+    var body: some View {
+        ZStack {
+            HStack(spacing: 6) {
+                ForEach(0..<total, id: \.self) { i in
+                    Capsule().fill(i <= current ? (p.isDark ? p.accent : Color(hex: 0x9ED634)) : p.track)
+                        .frame(width: i == current ? 22 : 8, height: 8)
+                }
+            }
+            .animation(.spring(response: 0.4, dampingFraction: 0.75), value: current)
+            HStack {
+                Button(action: nav.back) {
+                    Image(systemName: "chevron.left").font(.system(size: 15, weight: .semibold)).foregroundStyle(p.text)
+                        .frame(width: 40, height: 40).background(Circle().fill(p.isDark ? p.card : .white))
+                        .shadow(color: .black.opacity(p.isDark ? 0 : 0.06), radius: 6, y: 2)
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(PressStyle())
+                Spacer()
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 6)
+    }
 }

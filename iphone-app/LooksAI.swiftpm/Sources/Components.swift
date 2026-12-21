@@ -79,17 +79,36 @@ struct PrimaryButton: View {
             Haptics.tap()
             action()
         } label: {
-            HStack(spacing: 8) {
-                Text(title).font(.inter(16, .semibold))
-                if let icon { Image(systemName: icon).font(.system(size: 15, weight: .semibold)) }
+            ZStack {
+                if style == .deep {
+                    // Figma "F" button: rounded rectangle, title on the left, arrow on the right.
+                    HStack {
+                        Text(title).font(.inter(17, .semibold))
+                        Spacer(minLength: 8)
+                        if let icon { Image(systemName: icon).font(.system(size: 17, weight: .regular)) }
+                    }
+                    .padding(.horizontal, 20)
+                } else {
+                    // Figma "E" button: pill, title centred, arrow on the right.
+                    Text(title).font(.inter(17, .semibold))
+                    if let icon {
+                        HStack { Spacer(); Image(systemName: icon).font(.system(size: 17, weight: .regular)) }
+                            .padding(.horizontal, 22)
+                    }
+                }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 54)
+            .frame(height: style == .deep ? 52 : 56)
             .foregroundStyle(foreground)
-            .background(Capsule().fill(fill))
-            .overlay(Capsule().stroke(style == .plain ? p.cardStroke : .clear, lineWidth: 1))
+            .background(shape.fill(fill))
+            .overlay(shape.stroke(style == .plain ? p.cardStroke : .clear, lineWidth: 1))
+            .contentShape(shape)
         }
         .buttonStyle(PressStyle())
+    }
+
+    private var shape: AnyShape {
+        style == .deep ? AnyShape(RoundedRectangle(cornerRadius: 12, style: .continuous)) : AnyShape(Capsule())
     }
 
     private var fill: Color {
@@ -302,11 +321,13 @@ struct StepDots: View {
     let current: Int
     var body: some View {
         // Equal segments, as in Figma: done ones deep green, the rest pale.
-        HStack(spacing: 3) {
+        HStack(spacing: 4) {
             ForEach(0..<count, id: \.self) { i in
+                let active = i == current - 1
                 Capsule()
-                    .fill(i < current ? (p.isDark ? p.accent : p.deep) : p.track)
-                    .frame(width: count > 4 ? 12 : 14, height: 4)
+                    .fill(active ? (p.isDark ? p.accent : p.deep)
+                          : (i < current ? (p.isDark ? Color(hex: 0xB1D85C) : Color(hex: 0x497644)) : p.track))
+                    .frame(width: active ? 28 : 13, height: 5)
             }
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.75), value: current)
@@ -365,6 +386,8 @@ struct PhotoTile: View {
     let image: String?
     var symbol: String = "sparkles"
     var radius: CGFloat = 22
+    /// Different corners, as on several Figma photos.
+    var corners: RectangleCornerRadii? = nil
 
     var body: some View {
         ZStack {
@@ -379,7 +402,12 @@ struct PhotoTile: View {
                     .foregroundStyle(.white.opacity(0.9))
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .clipShape(clip)
+    }
+
+    private var clip: AnyShape {
+        if let corners { return AnyShape(UnevenRoundedRectangle(cornerRadii: corners, style: .continuous)) }
+        return AnyShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
 }
 

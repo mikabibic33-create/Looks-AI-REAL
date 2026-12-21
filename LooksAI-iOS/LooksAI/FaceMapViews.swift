@@ -45,6 +45,7 @@ struct MeshPhoto: View {
                 Image(uiImage: image).resizable()
                     .frame(width: map.imageSize.width * k, height: map.imageSize.height * k)
                     .offset(x: ox, y: oy)
+                    .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
                 if let model {
                     Canvas { ctx, _ in
                         let p = { (q: CGPoint) in CGPoint(x: q.x * k + ox, y: q.y * k + oy) }
@@ -58,10 +59,11 @@ struct MeshPhoto: View {
                                      with: .color(Color(hex: 0xE6F7A8)))
                         }
                     }
+                    .frame(width: g.size.width, height: g.size.height)
                     .allowsHitTesting(false)
                 }
             }
-            .frame(width: g.size.width, height: g.size.height)
+            .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
             .clipped()
         }
         .onAppear { if model == nil { model = MeshModel(map: map, regions: regions) } }

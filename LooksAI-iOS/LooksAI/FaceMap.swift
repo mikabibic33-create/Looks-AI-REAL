@@ -75,9 +75,26 @@ enum FaceMapper {
         }.value
     }
 
-    private static func pts(_ r: VNFaceLandmarkRegion2D?, _ size: CGSize) -> [CGPoint] {
+    /// Landmark points in image pixels, top-left origin. Vision's points are normally relative
+    /// to the face box; on some systems they come back relative to the whole image. Both readings
+    /// are worked out and the one that fills the face box is used.
+    private static func pts(_ r: VNFaceLandmarkRegion2D?, _ size: CGSize, box bb: CGRect, imageRelative: Bool) -> [CGPoint] {
         guard let r else { return [] }
-        return r.pointsInImage(imageSize: size).map { CGPoint(x: $0.x, y: size.height - $0.y) }
+        return r.normalizedPoints.map { p in
+            let x = imageRelative ? CGFloat(p.x) : bb.minX + CGFloat(p.x) * bb.width
+            let y = imageRelative ? CGFloat(p.y) : bb.minY + CGFloat(p.y) * bb.height
+            return CGPoint(x: x * size.width, y: (1 - y) * size.height)
+        }
+    }
+
+    /// True when the contour read as box-relative would be far smaller than the face box.
+    private static func pointsAreImageRelative(_ lm: VNFaceLandmarks2D, box bb: CGRect) -> Bool {
+        guard let c = lm.faceContour?.normalizedPoints, c.count > 3 else { return false }
+        let xs = c.map { CGFloat($0.x) }
+        let spanBoxRelative = (xs.max()! - xs.min()!) * bb.width
+        let spanImageRelative = xs.max()! - xs.min()!
+        // Box-relative contours span most of the box (about 0.8 to 1.0 of its width).
+        return abs(spanImageRelative - bb.width * 0.9) < abs(spanBoxRelative - bb.width * 0.9)
     }
 
     private static func build(face: VNFaceObservation, lm: VNFaceLandmarks2D, size: CGSize, count: Int, quality: Double?, cg: CGImage) -> FaceMapResult {
@@ -86,8 +103,9 @@ enum FaceMapper {
             ("leftEye", lm.leftEye), ("rightEye", lm.rightEye), ("nose", lm.nose), ("noseCrest", lm.noseCrest),
             ("median", lm.medianLine), ("outerLips", lm.outerLips), ("innerLips", lm.innerLips),
             ("leftPupil", lm.leftPupil), ("rightPupil", lm.rightPupil)]
-        let regions = names.map { FaceRegion(name: $0.0, points: pts($0.1, size)) }.filter { !$0.points.isEmpty }
         let bb = face.boundingBox
+        let imageRelative = pointsAreImageRelative(lm, box: bb)
+        let regions = names.map { FaceRegion(name: $0.0, points: pts($0.1, size, box: bb, imageRelative: imageRelative)) }.filter { !$0.points.isEmpty }
         let rect = CGRect(x: bb.minX * size.width, y: (1 - bb.maxY) * size.height, width: bb.width * size.width, height: bb.height * size.height)
         var r = FaceMapResult(faceCount: count, imageSize: size, faceRect: rect, regions: regions,
                               roll: deg(face.roll), yaw: deg(face.yaw), pitch: deg(face.pitch), quality: quality,

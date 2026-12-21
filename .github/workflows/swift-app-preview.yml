@@ -36,45 +36,48 @@ jobs:
         run: grep -E "error:" build.log | sort -u | head -200
       - name: Screenshots and screen recordings
         run: |
+          t() { local secs=$1; shift; perl -e 'alarm shift @ARGV; exec @ARGV' "$secs" "$@"; }
+          say() { echo "[$(date +%H:%M:%S)] $*"; }
           APP=build/Build/Products/Debug-iphonesimulator/LooksAI.app
           ID=com.looksai.app
           DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7] Pro \(" | head -1 | grep -oE "[0-9A-F-]{36}")
-          echo "Simulator: $(xcrun simctl list devices available | grep $DEV)"
+          say "Simulator: $(xcrun simctl list devices available | grep $DEV)"
           xcrun simctl boot "$DEV"
-          xcrun simctl bootstatus "$DEV" -b
-          xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
-          xcrun simctl install "$DEV" "$APP"
-          xcrun simctl privacy "$DEV" grant photos $ID || true
+          t 400 xcrun simctl bootstatus "$DEV" -b >/dev/null || say "bootstatus timed out"
+          say "booted"
+          t 60 xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || say "status bar skipped"
+          say "installing"
+          t 300 xcrun simctl install "$DEV" "$APP" || { say "install failed"; exit 1; }
+          say "installed"
+          t 60 xcrun simctl privacy "$DEV" grant photos $ID || true
           mkdir -p shots vids
-          SCREENS="welcome aboutYou yourBody goals looksAreas train firstWeek buildWeek companion photoTips howItWorks frontPhoto photoCheck dayOne analysing faceScan glowUp bestVersion compare zoomOut buildingPlan planReady firstWins firstQuest streak morningTip yourPlan paywall freeTrial trialStarted today meals learn progress standTall allDone checkIn differentWeek water snapMeal typeMeal learnHub supplements skinRoutine browShape treatments progressPhotos weeklyReport compare profile settings notifications notifPreviews lockAlarm widgets planBilling"
-          for LOOK in aurora matcha; do
-            for S in $SCREENS; do
-              xcrun simctl terminate "$DEV" $ID 2>/dev/null || true
-              xcrun simctl launch "$DEV" $ID -shot "$S" -look "$LOOK" >/dev/null
-              sleep 3
-              xcrun simctl io "$DEV" screenshot --type=jpeg "shots/$LOOK-$S.jpg" >/dev/null 2>&1
-            done
-          done
-          for S in welcome zoomOut firstQuest streak morningTip paywall trialStarted today water progress; do
-            xcrun simctl terminate "$DEV" $ID 2>/dev/null || true
+          shot() {
+            local LOOK=$1 S=$2 F="shots/$1-$2.jpg"
+            t 30 xcrun simctl terminate "$DEV" $ID >/dev/null 2>&1 || true
+            t 60 xcrun simctl launch "$DEV" $ID -shot "$S" -look "$LOOK" >/dev/null 2>&1 || say "launch $S timed out"
+            sleep 3.5
+            t 60 xcrun simctl io "$DEV" screenshot --type=jpeg "$F" >/dev/null 2>&1 || say "shot $S timed out"
+            if [ -f "$F" ]; then
+              sips -Z 900 -s format jpeg -s formatOptions 55 "$F" --out small.jpg >/dev/null
+              echo "SHOT_BEGIN $(basename "$F")"; base64 -i small.jpg | fold -w 3000; echo "SHOT_END"
+            fi
+          }
+          # Warm-up launch, the first one is slow.
+          t 120 xcrun simctl launch "$DEV" $ID -shot welcome -look aurora >/dev/null 2>&1 || true
+          sleep 8
+          SCREENS="splash welcome aboutYou yourBody goals looksAreas train firstWeek buildWeek companion photoTips howItWorks frontPhoto photoCheck dayOne analysing faceScan glowUp bestVersion compare zoomOut buildingPlan planReady firstWins firstQuest streak morningTip yourPlan paywall freeTrial trialStarted today meals learn progress standTall allDone checkIn differentWeek water snapMeal typeMeal learnHub supplements skinRoutine browShape treatments progressPhotos weeklyReport compareDates profile settings notifications notifPreviews lockAlarm widgets planBilling"
+          for S in $SCREENS; do shot aurora "$S"; done
+          say "aurora done"
+          for S in welcome looksAreas paywall today meals learn progress settings; do shot matcha "$S"; done
+          say "matcha done"
+          for S in splash zoomOut firstQuest streak morningTip paywall trialStarted today water analysing; do
+            t 30 xcrun simctl terminate "$DEV" $ID >/dev/null 2>&1 || true
             xcrun simctl io "$DEV" recordVideo --codec=h264 --force "vids/$S.mp4" >/dev/null 2>&1 &
             REC=$!
-            sleep 1
-            xcrun simctl launch "$DEV" $ID -shot "$S" -look aurora >/dev/null
+            sleep 1.5
+            t 60 xcrun simctl launch "$DEV" $ID -shot "$S" -look aurora >/dev/null 2>&1 || true
             sleep 9
-            kill -INT $REC; wait $REC 2>/dev/null || true
+            kill -INT $REC 2>/dev/null || true; sleep 2; kill -9 $REC 2>/dev/null || true
+            if [ -f "vids/$S.mp4" ]; then echo "VID_BEGIN $S.mp4 $(stat -f%z vids/$S.mp4)"; base64 -i "vids/$S.mp4" | fold -w 3000; echo "VID_END"; fi
           done
-          ls shots | wc -l; ls -la vids
-      - name: Print small copies into the log
-        run: |
-          for f in shots/*.jpg; do
-            sips -Z 900 -s format jpeg -s formatOptions 55 "$f" --out small.jpg >/dev/null
-            echo "SHOT_BEGIN $(basename "$f")"
-            base64 -i small.jpg | fold -w 3000
-            echo "SHOT_END"
-          done
-          for f in vids/*.mp4; do
-            echo "VID_BEGIN $(basename "$f")"
-            base64 -i "$f" | fold -w 3000
-            echo "VID_END"
-          done
+          say "videos done"; ls shots | wc -l; ls -la vids

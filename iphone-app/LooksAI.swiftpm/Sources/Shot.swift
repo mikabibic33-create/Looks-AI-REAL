@@ -19,7 +19,7 @@ enum Shot {
         "water": (.meals, .water), "snapMeal": (.meals, .snapMeal), "typeMeal": (.meals, .typeMeal),
         "learnHub": (.learn, .learnHub), "supplements": (.learn, .lesson("supplements")),
         "skinRoutine": (.learn, .lesson("skin-routine")), "browShape": (.learn, .browShape), "treatments": (.learn, .treatments),
-        "progressPhotos": (.progress, .progressPhotos), "weeklyReport": (.progress, .weeklyReport), "compare": (.progress, .compare),
+        "progressPhotos": (.progress, .progressPhotos), "weeklyReport": (.progress, .weeklyReport), "compareDates": (.progress, .compare),
         "profile": (.today, .profile), "settings": (.today, .settings), "notifications": (.today, .notifications),
         "notifPreviews": (.today, .notifPreviews), "lockAlarm": (.today, .lockAlarm), "widgets": (.today, .widgets),
         "planBilling": (.today, .planBilling)

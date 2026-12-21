@@ -1,0 +1,73 @@
+name: iPhone app preview
+
+on:
+  push:
+    branches: [swiftui-app]
+    paths: ["iphone-app/**", ".github/workflows/swift-app-preview.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Make an Xcode project from the app's sources
+        run: |
+          brew install xcodegen >/dev/null
+          cd iphone-app/ci && xcodegen generate
+      - name: Build for the iOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project iphone-app/ci/LooksAI.xcodeproj -scheme LooksAI \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|warning: unre|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Errors
+        if: failure()
+        run: grep -E "error:" build.log | sort -u | head -200
+      - name: Screenshots and screen recordings
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/LooksAI.app
+          ID=com.looksai.app
+          DEV=$(xcrun simctl list devices available | grep -E "iPhone 16 Pro \(" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$DEV"
+          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          xcrun simctl install "$DEV" "$APP"
+          xcrun simctl privacy "$DEV" grant photos $ID || true
+          mkdir -p shots vids
+          SCREENS="welcome aboutYou yourBody goals looksAreas train firstWeek buildWeek companion photoTips howItWorks frontPhoto photoCheck dayOne analysing faceScan glowUp bestVersion compare zoomOut buildingPlan planReady firstWins firstQuest streak morningTip yourPlan paywall freeTrial trialStarted today meals learn progress standTall allDone checkIn differentWeek water snapMeal typeMeal learnHub supplements skinRoutine browShape treatments progressPhotos weeklyReport compare profile settings notifications notifPreviews lockAlarm widgets planBilling"
+          for LOOK in aurora matcha; do
+            for S in $SCREENS; do
+              xcrun simctl terminate "$DEV" $ID 2>/dev/null || true
+              xcrun simctl launch "$DEV" $ID -shot "$S" -look "$LOOK" >/dev/null
+              sleep 3
+              xcrun simctl io "$DEV" screenshot --type=jpeg "shots/$LOOK-$S.jpg" >/dev/null 2>&1
+            done
+          done
+          for S in welcome zoomOut firstQuest streak morningTip paywall trialStarted today water progress; do
+            xcrun simctl terminate "$DEV" $ID 2>/dev/null || true
+            xcrun simctl io "$DEV" recordVideo --codec=h264 --force "vids/$S.mp4" >/dev/null 2>&1 &
+            REC=$!
+            sleep 1
+            xcrun simctl launch "$DEV" $ID -shot "$S" -look aurora >/dev/null
+            sleep 9
+            kill -INT $REC; wait $REC 2>/dev/null || true
+          done
+          ls shots | wc -l; ls -la vids
+      - name: Print small copies into the log
+        run: |
+          for f in shots/*.jpg; do
+            sips -Z 900 -s format jpeg -s formatOptions 55 "$f" --out small.jpg >/dev/null
+            echo "SHOT_BEGIN $(basename "$f")"
+            base64 -i small.jpg | fold -w 3000
+            echo "SHOT_END"
+          done
+          for f in vids/*.mp4; do
+            echo "VID_BEGIN $(basename "$f")"
+            base64 -i "$f" | fold -w 3000
+            echo "VID_END"
+          done

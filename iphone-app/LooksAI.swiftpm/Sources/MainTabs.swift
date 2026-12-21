@@ -34,8 +34,8 @@ enum Route: Hashable {
 struct MainTabs: View {
     @Environment(\.palette) private var p
     @Environment(AppStore.self) private var store
-    @State private var tab: MainTab = .today
-    @State private var paths: [MainTab: NavigationPath] = [:]
+    @State private var tab: MainTab = Shot.tab
+    @State private var paths: [MainTab: NavigationPath] = Shot.paths
     @State private var showGlo = false
 
     var body: some View {

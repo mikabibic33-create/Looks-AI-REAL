@@ -74,6 +74,13 @@ final class AppStore {
     }
 
     init() {
+        if Shot.active {
+            var p = Profile(); p.theme = Shot.look
+            profile = p; today = DayLog(); onboarded = Shot.onbStep == nil
+            xp = 60; streak = 3; lessonsDone = ["Sleep and your skin", "How much water you need"]; paused = false
+            lightWeek = false; lightWeekReason = ""
+            return
+        }
         if let data = UserDefaults.standard.data(forKey: Self.key),
            let s = try? JSONDecoder().decode(Saved.self, from: data) {
             profile = s.profile; today = s.today; onboarded = s.onboarded

@@ -69,7 +69,7 @@ enum OnbStep: Int, CaseIterable {
 
 struct OnboardingFlow: View {
     @Environment(AppStore.self) private var store
-    @State private var step: OnbStep = .welcome
+    @State private var step: OnbStep = Shot.onbStep ?? .welcome
     @State private var forward = true
 
     var body: some View {

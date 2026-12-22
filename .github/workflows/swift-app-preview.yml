@@ -64,12 +64,13 @@ jobs:
           VIDS=" splash zoomOut firstQuest streak morningTip paywall trialStarted today water analysing buildingPlan "
           ITEMS="matcha:goals matcha:splash"
           for S in $A; do ITEMS="$ITEMS matcha:$S"; done
-          for S in splash welcome aboutYou yourBody goals looksAreas train firstWeek firstQuest streak morningTip today settings; do ITEMS="$ITEMS aurora:$S"; done
+          ITEMS="$ITEMS aurora:splash"
+          for S in $A; do ITEMS="$ITEMS aurora:$S"; done
           t 120 xcrun simctl launch "$DEV" $ID -tour "$ITEMS" >/dev/null 2>&1 || say "launch returned late"
           DATA=$(xcrun simctl get_app_container "$DEV" $ID data)
           DOC="$DATA/Documents"
           say "container $DATA"
-          for step in $(seq 1 240); do
+          for step in $(seq 1 420); do
             sleep 10
             cp -R "$DOC/shots/." out/shots/ 2>/dev/null || true
             say "progress $(cat "$DOC/tour.txt" 2>/dev/null) shots $(ls out/shots | wc -l)"

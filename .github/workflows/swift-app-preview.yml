@@ -60,9 +60,9 @@ jobs:
           ( cd out && git init -q && git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com" \
             && git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" \
             && git checkout -q -b app-preview-shots )
-          A="welcome aboutYou yourBody goals looksAreas train firstWeek buildWeek companion photoTips howItWorks frontPhoto photoCheck dayOne analysing faceScan glowUp bestVersion compare zoomOut buildingPlan planReady firstWins firstQuest streak morningTip yourPlan paywall freeTrial trialStarted today meals learn progress standTall allDone checkIn differentWeek water snapMeal typeMeal learnHub supplements skinRoutine browShape treatments progressPhotos weeklyReport compareDates profile settings notifications notifPreviews lockAlarm widgets planBilling"
+          A="welcome aboutYou yourBody goals looksAreas train firstWeek buildWeek companion teenMode photoTips howItWorks frontPhoto photoCheck dayOne analysing faceScan glowUp bestVersion compare zoomOut buildingPlan planReady firstWins firstQuest streak morningTip yourPlan paywall freeTrial trialStarted planBilling cancelTrial restored paymentFailed today todayWomen standTall skinPlayer neckPlayer allDone checkIn checkInResult differentWeek examWeek lossGrief paused snapMeal checkEstimate typeMeal meals mealsWomen howWeGotThis quickLog nutritionSettings water learn learnWomen learnHub lessonPlayer skinRoutine acne tinted sleepFace waterSkin getLean supplements creatine hair browShape browTint faceNeck guaSha neckRoutine tongueJaw puffyEyes treatments lipFiller treatmentsSurgical noseSurgery treatmentsTeen progress progressPhotos compareDates weeklyReport profile profileWomen settings gloSettings notifications notifPreviews alarm lockAlarm widgets"
           VIDS=" splash zoomOut firstQuest streak morningTip paywall trialStarted today water analysing buildingPlan "
-          ITEMS="matcha:goals matcha:splash"
+          ITEMS="matcha:splash"
           for S in $A; do ITEMS="$ITEMS matcha:$S"; done
           ITEMS="$ITEMS aurora:splash"
           for S in $A; do ITEMS="$ITEMS aurora:$S"; done

@@ -112,6 +112,7 @@ final class AppStore {
     init() {
         if Shot.active {
             var p = Profile(); p.theme = Shot.look
+            if Shot.women { p.tipsFor = .women; p.name = "Maya" }
             profile = p; today = DayLog.demo; onboarded = Shot.onbStep == nil
             xp = 60; streak = 3; lessonsDone = ["Sleep and your skin", "How much water you need"]; paused = false
             lightWeek = false; lightWeekReason = ""

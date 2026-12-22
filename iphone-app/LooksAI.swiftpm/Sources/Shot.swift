@@ -7,7 +7,13 @@ import UIKit
 enum Shot {
     /// Set by the screenshot tour, one screen at a time.
     static var tourItem: (look: String, name: String)?
-    static var name: String? { tourItem?.name ?? UserDefaults.standard.string(forKey: "shot") }
+    /// The raw name; a "Women" ending shows the same screen with tips for women.
+    static var rawName: String? { tourItem?.name ?? UserDefaults.standard.string(forKey: "shot") }
+    static var women: Bool { rawName?.hasSuffix("Women") ?? false }
+    static var name: String? {
+        guard let r = rawName else { return nil }
+        return r.hasSuffix("Women") ? String(r.dropLast(5)) : r
+    }
     static var active: Bool { name != nil }
     static var look: LookTheme {
         (tourItem?.look ?? UserDefaults.standard.string(forKey: "look")).flatMap(LookTheme.init(rawValue:)) ?? .aurora
@@ -27,7 +33,19 @@ enum Shot {
         "progressPhotos": (.progress, .progressPhotos), "weeklyReport": (.progress, .weeklyReport), "compareDates": (.progress, .compare),
         "profile": (.today, .profile), "settings": (.today, .settings), "notifications": (.today, .notifications),
         "notifPreviews": (.today, .notifPreviews), "lockAlarm": (.today, .lockAlarm), "widgets": (.today, .widgets),
-        "planBilling": (.today, .planBilling)
+        "planBilling": (.today, .planBilling),
+        "skinPlayer": (.today, .player(.skin)), "neckPlayer": (.today, .player(.neck)),
+        "checkInResult": (.today, .checkInResult), "examWeek": (.today, .examWeek), "lossGrief": (.today, .lossGrief),
+        "checkEstimate": (.meals, .checkEstimate), "quickLog": (.meals, .quickLog), "howWeGotThis": (.meals, .howWeGotThis),
+        "nutritionSettings": (.meals, .nutritionSettings),
+        "lessonPlayer": (.learn, .lessonPlayer), "acne": (.learn, .lesson("acne")), "tinted": (.learn, .lesson("tinted-moisturiser")),
+        "sleepFace": (.learn, .lesson("sleep-face")), "waterSkin": (.learn, .lesson("water-skin")), "getLean": (.learn, .lesson("get-lean")),
+        "creatine": (.learn, .lesson("creatine")), "hair": (.learn, .lesson("hair")), "browTint": (.learn, .browTint),
+        "faceNeck": (.learn, .lesson("face-neck")), "guaSha": (.learn, .lesson("gua-sha")), "tongueJaw": (.learn, .lesson("tongue-jaw")),
+        "puffyEyes": (.learn, .lesson("puffy-eyes")), "lipFiller": (.learn, .lipFiller), "treatmentsSurgical": (.learn, .treatmentsSurgical),
+        "noseSurgery": (.learn, .noseSurgery), "treatmentsTeen": (.learn, .treatmentsTeen), "neckRoutine": (.learn, .neckPlayer),
+        "gloSettings": (.today, .gloSettings), "alarm": (.today, .alarm), "cancelTrial": (.today, .cancelTrial),
+        "restored": (.today, .restored), "paymentFailed": (.today, .paymentFailed)
     ]
 
     static var tab: MainTab {
